@@ -75,7 +75,9 @@ class RecipeSeeder extends Seeder
 
     private function recipes(): array
     {
-        $sample = 'https://commondatastorage.googleapis.com/gtv-videos-bucket/sample/';
+        // Google's old public sample bucket now returns AccessDenied, so these
+        // point at samplelib.com's CC0 test clips instead.
+        $sample = 'https://download.samplelib.com/mp4/';
 
         return [
             [
@@ -85,7 +87,7 @@ class RecipeSeeder extends Seeder
                 'difficulty' => 'Medium',
                 'prep' => 20, 'cook' => 180, 'servings' => 6, 'calories' => 420,
                 'likes_count' => 1243, 'comments_count' => 86, 'reel_seconds' => 45,
-                'video_url' => $sample.'ForBiggerBlazes.mp4',
+                'video_url' => $sample.'sample-15s.mp4',
                 'tags' => ['Pakistani', 'Comfort Food', 'Spicy'],
                 'ingredients' => [
                     '1kg beef shank, bone-in',
@@ -110,7 +112,7 @@ class RecipeSeeder extends Seeder
                 'difficulty' => 'Easy',
                 'prep' => 10, 'cook' => 15, 'servings' => 4, 'calories' => 560,
                 'likes_count' => 892, 'comments_count' => 41, 'reel_seconds' => 38,
-                'video_url' => $sample.'ForBiggerEscapes.mp4',
+                'video_url' => $sample.'sample-10s.mp4',
                 'tags' => ['Italian', 'Quick', 'Vegetarian'],
                 'ingredients' => [
                     '300g fettuccine',
@@ -135,7 +137,7 @@ class RecipeSeeder extends Seeder
                 'difficulty' => 'Medium',
                 'prep' => 15, 'cook' => 25, 'servings' => 4, 'calories' => 480,
                 'likes_count' => 734, 'comments_count' => 29, 'reel_seconds' => 52,
-                'video_url' => $sample.'ForBiggerFun.mp4',
+                'video_url' => $sample.'sample-20s.mp4',
                 'tags' => ['Thai', 'Spicy', 'Dairy-free'],
                 'ingredients' => [
                     '3 tbsp green curry paste',
@@ -160,7 +162,7 @@ class RecipeSeeder extends Seeder
                 'difficulty' => 'Easy',
                 'prep' => 15, 'cook' => 12, 'servings' => 4, 'calories' => 390,
                 'likes_count' => 2104, 'comments_count' => 158, 'reel_seconds' => 41,
-                'video_url' => $sample.'ForBiggerJoyrides.mp4',
+                'video_url' => $sample.'sample-5s.mp4',
                 'tags' => ['Dessert', 'Chocolate', '30-min'],
                 'ingredients' => [
                     '200g dark chocolate',
@@ -185,7 +187,7 @@ class RecipeSeeder extends Seeder
                 'difficulty' => 'Easy',
                 'prep' => 15, 'cook' => 20, 'servings' => 4, 'calories' => 340,
                 'likes_count' => 611, 'comments_count' => 22, 'reel_seconds' => 35,
-                'video_url' => $sample.'ForBiggerMeltdowns.mp4',
+                'video_url' => $sample.'sample-30s.mp4',
                 'tags' => ['Healthy', 'High-protein', 'Grilled'],
                 'ingredients' => [
                     '4 chicken breasts',
