@@ -1,0 +1,8 @@
+<IfModule mod_rewrite.c>
+    RewriteEngine On
+
+    RewriteCond %{DOCUMENT_ROOT}/chefni_backend/public%{REQUEST_URI} -f
+    RewriteRule ^(.*)$ chefni_backend/public/$1 [L]
+
+    RewriteRule ^(.*)$ chefni_backend/public/index.php [L]
+</IfModule>
