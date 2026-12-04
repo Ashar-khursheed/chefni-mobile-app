@@ -323,6 +323,7 @@ class _HomeFeedScreenState extends State<HomeFeedScreen> {
                   width: double.infinity,
                   radius: 0,
                   seed: recipe.id.hashCode,
+                  imageUrl: recipe.heroImageUrl,
                 ),
               ),
               const Positioned(

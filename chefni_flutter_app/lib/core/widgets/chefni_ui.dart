@@ -302,6 +302,7 @@ class MediaSlot extends StatelessWidget {
     this.height,
     this.width,
     this.seed = 0,
+    this.imageUrl,
   });
 
   final double radius;
@@ -311,6 +312,10 @@ class MediaSlot extends StatelessWidget {
   final double? width;
   final int seed;
 
+  /// A real photo to show instead of the gradient placeholder, when one is
+  /// available. Falls back to the placeholder while loading or on error.
+  final String? imageUrl;
+
   static const List<List<Color>> _palettes = [
     [AppTheme.tintTeal, AppTheme.tintCoral],
     [AppTheme.tintCoral, AppTheme.chipNeutral],
@@ -318,8 +323,7 @@ class MediaSlot extends StatelessWidget {
     [AppTheme.chipNeutral, AppTheme.tintCoral],
   ];
 
-  @override
-  Widget build(BuildContext context) {
+  Widget _placeholder() {
     final palette = _palettes[seed.abs() % _palettes.length];
     return Container(
       height: height,
@@ -350,6 +354,27 @@ class MediaSlot extends StatelessWidget {
             ],
           ],
         ),
+      ),
+    );
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final url = imageUrl;
+    if (url == null || url.isEmpty) {
+      return _placeholder();
+    }
+
+    return ClipRRect(
+      borderRadius: BorderRadius.circular(radius),
+      child: Image.network(
+        url,
+        height: height,
+        width: width,
+        fit: BoxFit.cover,
+        loadingBuilder: (context, child, progress) =>
+            progress == null ? child : _placeholder(),
+        errorBuilder: (context, error, stackTrace) => _placeholder(),
       ),
     );
   }

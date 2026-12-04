@@ -125,6 +125,7 @@ class _RecipeDetailScreenState extends State<RecipeDetailScreen> {
             seed: recipe.id.hashCode,
             label: 'Recipe video',
             icon: Icons.play_circle_outline,
+            imageUrl: recipe.heroImageUrl,
           ),
           const DecoratedBox(
             decoration: BoxDecoration(

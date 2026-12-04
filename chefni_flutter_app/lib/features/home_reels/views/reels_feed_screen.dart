@@ -68,6 +68,10 @@ class _ReelsFeedScreenState extends State<ReelsFeedScreen> {
             ),
             builder: (context, reels, reload) => PageView.builder(
               scrollDirection: Axis.vertical,
+              // Builds the next/previous page ahead of time so its video
+              // starts buffering before the user swipes to it, instead of
+              // every swipe cold-starting a fresh network fetch.
+              allowImplicitScrolling: true,
               itemCount: reels.length,
               itemBuilder: (_, i) => _ReelPage(
                 reel: reels[i],

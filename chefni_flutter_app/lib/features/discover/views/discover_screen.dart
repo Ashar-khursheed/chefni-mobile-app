@@ -160,6 +160,7 @@ class _DiscoverScreenState extends State<DiscoverScreen> {
               radius: 16,
               seed: recipe.id.hashCode,
               width: double.infinity,
+              imageUrl: recipe.heroImageUrl,
             ),
           ),
           const SizedBox(height: 7),
