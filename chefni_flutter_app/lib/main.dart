@@ -69,6 +69,10 @@ class _RootGateState extends State<_RootGate> {
 
   _Stage _stage = _Stage.splash;
   Future<UserSession?>? _restore;
+  // Once the stored-session check has resolved once (restored or not), later
+  // rebuilds — e.g. after an explicit logout — must not replay its cached
+  // result and silently sign the account back in.
+  bool _restoreAttempted = false;
 
   @override
   void initState() {
@@ -104,6 +108,10 @@ class _RootGateState extends State<_RootGate> {
       return const AppShell();
     }
 
+    if (_restoreAttempted) {
+      return _buildOnboardingFlow(controller);
+    }
+
     return FutureBuilder<UserSession?>(
       future: _restore,
       builder: (context, snapshot) {
@@ -114,6 +122,7 @@ class _RootGateState extends State<_RootGate> {
         if (snapshot.hasError) {
           // If the server is down or the token is corrupted, we must not
           // trap the user on the splash screen.
+          _restoreAttempted = true;
           return _buildOnboardingFlow(controller);
         }
 
@@ -121,12 +130,14 @@ class _RootGateState extends State<_RootGate> {
         // rebuilds into the shell.
         final restored = snapshot.data;
         if (restored != null) {
+          _restoreAttempted = true;
           WidgetsBinding.instance.addPostFrameCallback((_) {
             if (mounted) controller.signIn(restored);
           });
           return const _BootSplash();
         }
 
+        _restoreAttempted = true;
         return _buildOnboardingFlow(controller);
       },
     );

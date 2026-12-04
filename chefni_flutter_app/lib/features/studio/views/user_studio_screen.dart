@@ -288,20 +288,25 @@ class _UserStudioScreenState extends State<UserStudioScreen> {
                     ],
                   ),
                 ),
-                _deleting.contains(video.id)
-                    ? const SizedBox(
-                        width: 19,
-                        height: 19,
-                        child: CircularProgressIndicator(
-                            strokeWidth: 1.8, color: AppTheme.mutedText),
-                      )
-                    : IconButton(
-                        padding: EdgeInsets.zero,
-                        constraints: const BoxConstraints(),
-                        icon: const Icon(Icons.delete_outline,
-                            size: 19, color: AppTheme.mutedText),
-                        onPressed: () => _confirmDelete(video),
-                      ),
+                // Negative ids mark a published official reel rather than a
+                // real upload row, so there is nothing here to delete.
+                if (video.id < 0)
+                  const SizedBox(width: 19, height: 19)
+                else
+                  _deleting.contains(video.id)
+                      ? const SizedBox(
+                          width: 19,
+                          height: 19,
+                          child: CircularProgressIndicator(
+                              strokeWidth: 1.8, color: AppTheme.mutedText),
+                        )
+                      : IconButton(
+                          padding: EdgeInsets.zero,
+                          constraints: const BoxConstraints(),
+                          icon: const Icon(Icons.delete_outline,
+                              size: 19, color: AppTheme.mutedText),
+                          onPressed: () => _confirmDelete(video),
+                        ),
               ],
             ),
             // A note on a ready video means the reel worked but the recipe did not.

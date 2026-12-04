@@ -3,6 +3,7 @@
 namespace App\Http\Controllers;
 
 use App\Jobs\ProcessVideoJob;
+use App\Models\Reel;
 use App\Models\UserVideo;
 use App\Services\CreditService;
 use App\Services\VideoProcessingService;
@@ -104,21 +105,51 @@ class UserStudioController extends Controller
 
     public function myVideos(Request $request)
     {
-        $videos = $request->user()
+        $user = $request->user();
+
+        $videos = $user
             ->videos()
             ->with('recipeCard')
             ->latest()
             ->paginate(20);
 
+        // Published official reels (e.g. the admin account's own uploads)
+        // live in a separate table, not as UserVideo rows - without this
+        // they would never show up on the account's own videos screen.
+        $officialReels = Reel::where('user_id', $user->id)
+            ->where('is_official', true)
+            ->latest()
+            ->get()
+            ->map(fn (Reel $reel) => [
+                'id' => -$reel->id,
+                'title' => $reel->title,
+                'status' => 'ready',
+                'progress' => 100,
+                'is_settled' => true,
+                'failure_reason' => null,
+                'is_private' => false,
+                'video_url' => $reel->video_url,
+                'thumbnail_url' => null,
+                'original_size_bytes' => null,
+                'reel_size_bytes' => null,
+                'compression_percent' => null,
+                'original_duration_sec' => $reel->duration_sec,
+                'reel_duration_sec' => $reel->duration_sec,
+                'resolution' => null,
+                'recipe_card_id' => null,
+                'created_at' => $reel->created_at?->toIso8601String(),
+            ])
+            ->all();
+
         return response()->json([
             'success' => true,
-            'data' => $videos->getCollection()->map->toApiArray()->all(),
+            'data' => array_merge($officialReels, $videos->getCollection()->map->toApiArray()->all()),
             'meta' => [
                 'current_page' => $videos->currentPage(),
                 'last_page' => $videos->lastPage(),
-                'total' => $videos->total(),
+                'total' => $videos->total() + count($officialReels),
             ],
-            'upload_quota_remaining' => $request->user()->uploadQuotaRemaining(),
+            'upload_quota_remaining' => $user->uploadQuotaRemaining(),
         ]);
     }
 
