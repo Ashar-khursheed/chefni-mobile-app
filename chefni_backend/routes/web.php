@@ -79,6 +79,12 @@ Route::get('/', function () {
     return response($html, 200)->header('Content-Type', 'text/html');
 });
 
+// Serves the OpenAPI spec directly through Laravel so it works regardless of
+// how the host's webserver rewrites static files in front of index.php.
+Route::get('/swagger.json', function () {
+    return response()->file(public_path('swagger.json'), ['Content-Type' => 'application/json']);
+});
+
 // Interactive Swagger UI Console Route (Clean High-Contrast Theme)
 Route::get('/docs', function () {
     $html = '
