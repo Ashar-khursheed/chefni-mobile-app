@@ -1,5 +1,6 @@
 import 'dart:async';
 import 'package:flutter/material.dart';
+import 'package:wakelock_plus/wakelock_plus.dart';
 import '../../../core/theme/app_theme.dart';
 
 class CookingModeScreen extends StatefulWidget {
@@ -29,6 +30,15 @@ class _CookingModeScreenState extends State<CookingModeScreen> {
   Timer? _stepTimer;
   int _timerSecondsRemaining = 0;
   bool _isTimerRunning = false;
+
+  @override
+  void initState() {
+    super.initState();
+    // The badge in the app bar claims the screen stays on — actually keep it
+    // on for as long as this screen is up, so a greasy hand doesn't have to
+    // keep tapping the display between steps.
+    WakelockPlus.enable();
+  }
 
   void _startStepTimer(int minutes) {
     _stepTimer?.cancel();
@@ -81,6 +91,7 @@ class _CookingModeScreenState extends State<CookingModeScreen> {
   @override
   void dispose() {
     _stepTimer?.cancel();
+    WakelockPlus.disable();
     super.dispose();
   }
 
@@ -113,9 +124,10 @@ class _CookingModeScreenState extends State<CookingModeScreen> {
           ),
         ],
       ),
-      body: Padding(
-        padding: const EdgeInsets.all(24),
-        child: Column(
+      body: SafeArea(
+        child: Padding(
+          padding: const EdgeInsets.all(24),
+          child: Column(
           children: [
             // STEP PROGRESS COUNTER
             Row(
@@ -230,6 +242,7 @@ class _CookingModeScreenState extends State<CookingModeScreen> {
               ],
             ),
           ],
+          ),
         ),
       ),
     );

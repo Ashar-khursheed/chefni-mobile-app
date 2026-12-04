@@ -22,7 +22,10 @@ class _ProfileData {
 }
 
 class ProfileScreen extends StatefulWidget {
-  const ProfileScreen({super.key});
+  const ProfileScreen({super.key, this.onOpenMenu});
+
+  /// Opens the app drawer. Null when the screen is not hosted by the shell.
+  final VoidCallback? onOpenMenu;
 
   @override
   State<ProfileScreen> createState() => _ProfileScreenState();
@@ -62,7 +65,7 @@ class _ProfileScreenState extends State<ProfileScreen> {
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
-                  _buildHeader(session),
+                  _buildHeader(context, session),
                   Padding(
                     padding: const EdgeInsets.symmetric(horizontal: 20),
                     child: Column(
@@ -168,50 +171,90 @@ class _ProfileScreenState extends State<ProfileScreen> {
     );
   }
 
-  Widget _buildHeader(UserSession session) {
-    return Stack(
-      clipBehavior: Clip.none,
+  Widget _buildHeader(BuildContext context, UserSession session) {
+    // A fixed-height banner (gradient + avatar overflowing below it) so the
+    // name/email below it never has to guess where the avatar ends.
+    const bannerHeight = 100.0;
+    const avatarSize = 80.0;
+    const avatarOverflow = 35.0;
+
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
       children: [
-        Container(
-          height: 100,
-          width: double.infinity,
-          decoration: const BoxDecoration(
-            gradient: LinearGradient(
-              colors: [AppTheme.tealPrimary, AppTheme.coralPrimary],
-              begin: Alignment.centerLeft,
-              end: Alignment.centerRight,
-            ),
-          ),
-        ),
-        Positioned(
-          left: 20,
-          bottom: -35,
-          child: Container(
-            width: 80,
-            height: 80,
-            decoration: BoxDecoration(
-              color: Colors.white,
-              shape: BoxShape.circle,
-              border: Border.all(color: Colors.white, width: 3),
-              boxShadow: [
-                BoxShadow(color: Colors.black.withValues(alpha: 0.08), blurRadius: 10),
-              ],
-            ),
-            child: Container(
-              decoration: const BoxDecoration(
-                gradient: AppTheme.logoGradient,
-                shape: BoxShape.circle,
+        SizedBox(
+          height: bannerHeight + avatarOverflow,
+          child: Stack(
+            clipBehavior: Clip.none,
+            children: [
+              Container(
+                height: bannerHeight,
+                width: double.infinity,
+                decoration: const BoxDecoration(
+                  gradient: LinearGradient(
+                    colors: [AppTheme.tealPrimary, AppTheme.coralPrimary],
+                    begin: Alignment.centerLeft,
+                    end: Alignment.centerRight,
+                  ),
+                ),
               ),
-              alignment: Alignment.center,
-              child: Text(
-                session.initials,
-                style: AppTheme.display(size: 26, color: Colors.white),
+              // Reached both as a shell tab (cannot pop — show the drawer
+              // menu instead) and pushed from the drawer (can pop — show a
+              // way back).
+              if (Navigator.of(context).canPop())
+                Positioned(
+                  left: 12,
+                  top: 12,
+                  child: ChefniCircleButton(
+                    icon: Icons.arrow_back_ios_new,
+                    iconSize: 16,
+                    background: Colors.white,
+                    onTap: () => Navigator.of(context).pop(),
+                  ),
+                )
+              else if (widget.onOpenMenu != null)
+                Positioned(
+                  left: 12,
+                  top: 12,
+                  child: ChefniCircleButton(
+                    icon: Icons.menu,
+                    background: Colors.white,
+                    onTap: widget.onOpenMenu!,
+                  ),
+                ),
+              Positioned(
+                left: 20,
+                bottom: 0,
+                child: Container(
+                  width: avatarSize,
+                  height: avatarSize,
+                  decoration: BoxDecoration(
+                    color: Colors.white,
+                    shape: BoxShape.circle,
+                    border: Border.all(color: Colors.white, width: 3),
+                    boxShadow: [
+                      BoxShadow(
+                          color: Colors.black.withValues(alpha: 0.08),
+                          blurRadius: 10),
+                    ],
+                  ),
+                  child: Container(
+                    decoration: const BoxDecoration(
+                      gradient: AppTheme.logoGradient,
+                      shape: BoxShape.circle,
+                    ),
+                    alignment: Alignment.center,
+                    child: Text(
+                      session.initials,
+                      style: AppTheme.display(size: 26, color: Colors.white),
+                    ),
+                  ),
+                ),
               ),
-            ),
+            ],
           ),
         ),
         Padding(
-          padding: const EdgeInsets.only(top: 112, left: 20, right: 20),
+          padding: const EdgeInsets.only(top: 14, left: 20, right: 20),
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [

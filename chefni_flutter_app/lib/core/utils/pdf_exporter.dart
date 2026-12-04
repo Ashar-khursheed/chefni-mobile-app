@@ -9,7 +9,7 @@ import '../repositories/recipe_card_repository.dart';
 /// Builds branded, print-ready PDFs — a single recipe card or a cookbook of
 /// several — and hands them to the OS share sheet.
 class RecipePdfExporter {
-  static const _coral = PdfColor.fromInt(0xFFE85A7E);
+  static const _coral = PdfColor.fromInt(0xFF3E7BD6);
   static const _ink = PdfColor.fromInt(0xFF2E2029);
   static const _muted = PdfColor.fromInt(0xFF5F7284);
 

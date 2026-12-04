@@ -4,25 +4,26 @@ import 'package:google_fonts/google_fonts.dart';
 /// Design tokens mirror the Chefni prototype design system.
 /// Display/headings: Sora. Body/UI: Manrope.
 class AppTheme {
-  // ---- Core palette (from prototype) ----
-  // Pink carries the brand; the logo's own pink is the primary.
-  static const Color coralPrimary = Color(0xFFE85A7E);
-  static const Color coralPrimaryDark = Color(0xFFC9456A);
-  static const Color coralPrimaryLight = Color(0xFFF2839F);
-  static const Color tealPrimary = Color(0xFF7FC4E8);
-  static const Color tealDeep = Color(0xFF3E8BB8);
+  // ---- Core palette (client requested a blue-led theme) ----
+  // Blue now carries the brand; kept under the old `coral*` names since
+  // nearly every screen references them for its primary accent.
+  static const Color coralPrimary = Color(0xFF3E7BD6); // Royal Blue
+  static const Color coralPrimaryDark = Color(0xFF2C5CA8); // Deep Royal Blue
+  static const Color coralPrimaryLight = Color(0xFF6FA3E8); // Sky Blue Tint
+  static const Color tealPrimary = Color(0xFF8DC2EA); // Powder Sky Blue
+  static const Color tealDeep = Color(0xFF5B9BC7); // Darkened Powder Sky Blue
 
-  static const Color bgSand = Color(0xFFF4F8FB);
+  static const Color bgSand = Color(0xFFF5F0EF); // Warm Off-White
   static const Color bgShell = Color(0xFFFFFFFF);
   static const Color bgWhite = Color(0xFFFFFFFF);
 
   static const Color darkText = Color(0xFF2E2029);
   static const Color mutedText = Color(0xFF5F7284);
 
-  static const Color cardBorder = Color(0xFFEAE3E6);
-  static const Color chipNeutral = Color(0xFFF3E4EA);
+  static const Color cardBorder = Color(0xFFDCE6F2);
+  static const Color chipNeutral = Color(0xFFE6EEF8);
   static const Color tintTeal = Color(0xFFE3F2FB);
-  static const Color tintCoral = Color(0xFFFCEDF2);
+  static const Color tintCoral = Color(0xFFE9F1FC);
   static const Color tintGreen = Color(0xFFEAF7EE);
 
   static const Color successGreen = Color(0xFF4CAF6D);
@@ -53,7 +54,7 @@ class AppTheme {
   /// Splash keeps a whisper of tint so a white ground doesn't read as a blank
   /// page while the app boots.
   static const LinearGradient splashGradient = LinearGradient(
-    colors: [Color(0xFFFFFFFF), Color(0xFFF6FAFD), Color(0xFFFDF2F6)],
+    colors: [Color(0xFFFFFFFF), Color(0xFFF2F8FD), Color(0xFFE6F1FC)],
     stops: [0.0, 0.45, 1.0],
     begin: Alignment.topCenter,
     end: Alignment.bottomCenter,

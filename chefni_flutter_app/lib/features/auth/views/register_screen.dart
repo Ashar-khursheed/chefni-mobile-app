@@ -60,6 +60,9 @@ class _RegisterScreenState extends State<RegisterScreen> {
 
       if (!mounted) return;
       widget.onAuthenticated(session);
+      // This screen was pushed on top of the root route, so the gate
+      // rebuilding into the shell is invisible until it's popped off.
+      Navigator.of(context).popUntil((route) => route.isFirst);
     } on ApiException catch (e) {
       if (!mounted) return;
       setState(() {

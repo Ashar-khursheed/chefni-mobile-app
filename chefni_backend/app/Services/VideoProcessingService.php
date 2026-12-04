@@ -38,10 +38,11 @@ class VideoProcessingService
     public function isAvailable(): bool
     {
         foreach ([$this->ffmpegBinary, $this->ffprobeBinary] as $binary) {
-            $process = new Process([$binary, '-version']);
-            $process->setTimeout(10);
-
             try {
+                // Process's own constructor checks proc_open()'s availability
+                // and throws before run() does, so it must be inside the try too.
+                $process = new Process([$binary, '-version']);
+                $process->setTimeout(10);
                 $process->run();
             } catch (\Throwable) {
                 return false;
@@ -296,6 +297,11 @@ class VideoProcessingService
             // Sources without audio would abort the map without the `?`.
             '-map', '0:a?',
             '-c:v', 'libx264',
+            // x264 auto-detects thread count from reported CPU cores, which on
+            // shared/virtualized hosting can be far higher than the resources
+            // actually available — causing it to fail opening the encoder at
+            // larger frame sizes. Capping it keeps the encode within bounds.
+            '-threads', '2',
             '-preset', 'medium',
             '-crf', (string) self::TARGET_CRF,
             '-pix_fmt', 'yuv420p',

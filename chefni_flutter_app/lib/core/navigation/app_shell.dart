@@ -87,17 +87,17 @@ class _AppShellState extends State<AppShell> {
       _Destination(
         icon: Icons.home_outlined,
         label: 'Home',
-        builder: (_, __) => const HomeFeedScreen(),
+        builder: (_, openMenu) => HomeFeedScreen(onOpenMenu: openMenu),
       ),
       _Destination(
         icon: Icons.receipt_long_outlined,
         label: 'Library',
-        builder: (_, __) => const RecipeCardListScreen(),
+        builder: (_, openMenu) => RecipeCardListScreen(onOpenMenu: openMenu),
       ),
       _Destination(
         icon: Icons.person_outline,
         label: 'Profile',
-        builder: (_, __) => const ProfileScreen(),
+        builder: (_, openMenu) => ProfileScreen(onOpenMenu: openMenu),
       ),
     ];
   }

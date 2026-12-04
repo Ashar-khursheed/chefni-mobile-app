@@ -1,4 +1,8 @@
+import 'dart:io';
+
 import 'package:flutter/material.dart';
+import 'package:http/http.dart' as http;
+import 'package:path_provider/path_provider.dart';
 
 import '../../../core/models/session_scope.dart';
 import '../../../core/models/user_session.dart';
@@ -12,6 +16,7 @@ import '../../../core/widgets/chefni_ui.dart';
 import '../../notifications/views/notifications_screen.dart';
 import '../../recipe_card/views/recipe_card_screen.dart';
 import 'new_video_upload_screen.dart';
+import 'video_preview_screen.dart';
 
 /// Creator Studio — the account's uploaded videos and the recipe cards Chefni
 /// built from them.
@@ -25,6 +30,51 @@ class UserStudioScreen extends StatefulWidget {
 class _UserStudioScreenState extends State<UserStudioScreen> {
   final GlobalKey<AsyncViewState<List<UserVideo>>> _viewKey =
       GlobalKey<AsyncViewState<List<UserVideo>>>();
+
+  /// Guards against a double-tap firing two delete requests for the same row.
+  final Set<int> _deleting = {};
+
+  /// Guards against a double-tap starting two downloads for the same row.
+  final Set<int> _sharing = {};
+
+  /// The reel lives on the server, so sharing it as an actual video (not just
+  /// a link) means pulling it down to a local file first — that is what the
+  /// OS share sheet (WhatsApp included) needs in order to attach the video.
+  Future<void> _shareVideo(UserVideo video) async {
+    if (_sharing.contains(video.id)) return;
+
+    final url = video.videoUrl;
+    if (url == null || url.isEmpty) {
+      await SocialShareEngine.shareReel(
+        title: video.title,
+        videoFilePath: '',
+        recipeCardId: video.recipeCardId?.toString(),
+      );
+      return;
+    }
+
+    setState(() => _sharing.add(video.id));
+    var localPath = '';
+    try {
+      final response = await http.get(Uri.parse(url));
+      if (response.statusCode == 200) {
+        final dir = await getTemporaryDirectory();
+        final file = File('${dir.path}/chefni_reel_${video.id}.mp4');
+        await file.writeAsBytes(response.bodyBytes);
+        localPath = file.path;
+      }
+    } catch (_) {
+      // Falls back to a link-only share below rather than failing outright.
+    } finally {
+      if (mounted) setState(() => _sharing.remove(video.id));
+    }
+
+    await SocialShareEngine.shareReel(
+      title: video.title,
+      videoFilePath: localPath,
+      recipeCardId: video.recipeCardId?.toString(),
+    );
+  }
 
   Future<void> _openUpload() async {
     await Navigator.of(context).push(
@@ -60,13 +110,23 @@ class _UserStudioScreenState extends State<UserStudioScreen> {
       ),
     );
 
-    if (confirmed != true || !mounted) return;
+    if (confirmed != true || !mounted || _deleting.contains(video.id)) return;
 
+    setState(() => _deleting.add(video.id));
     try {
       await ServiceScope.of(context).studio.deleteVideo(video.id);
       _viewKey.currentState?.reload();
     } on ApiException catch (e) {
-      if (mounted) showApiError(context, e);
+      if (!mounted) return;
+      // A row already gone (a double-tap, or it finished deleting elsewhere)
+      // should just disappear on refresh, not scare the user with an error.
+      if (e.statusCode == 404) {
+        _viewKey.currentState?.reload();
+      } else {
+        showApiError(context, e);
+      }
+    } finally {
+      if (mounted) setState(() => _deleting.remove(video.id));
     }
   }
 
@@ -92,14 +152,28 @@ class _UserStudioScreenState extends State<UserStudioScreen> {
                 Row(
                   mainAxisAlignment: MainAxisAlignment.spaceBetween,
                   children: [
-                    Column(
-                      crossAxisAlignment: CrossAxisAlignment.start,
+                    Row(
                       children: [
-                        Text('Creator Studio', style: AppTheme.display(size: 22)),
-                        const SizedBox(height: 2),
-                        Text(session.tier.label,
-                            style: AppTheme.body(
-                                size: 13, color: AppTheme.mutedText)),
+                        // Pushed from the drawer, this screen has no other way
+                        // back — it is not one of the shell's own tabs.
+                        if (Navigator.of(context).canPop()) ...[
+                          ChefniCircleButton(
+                            icon: Icons.arrow_back_ios_new,
+                            iconSize: 16,
+                            onTap: () => Navigator.of(context).pop(),
+                          ),
+                          const SizedBox(width: 12),
+                        ],
+                        Column(
+                          crossAxisAlignment: CrossAxisAlignment.start,
+                          children: [
+                            Text('Creator Studio', style: AppTheme.display(size: 22)),
+                            const SizedBox(height: 2),
+                            Text(session.tier.label,
+                                style: AppTheme.body(
+                                    size: 13, color: AppTheme.mutedText)),
+                          ],
+                        ),
                       ],
                     ),
                     ChefniCircleButton(
@@ -155,7 +229,23 @@ class _UserStudioScreenState extends State<UserStudioScreen> {
     );
   }
 
+  bool _canPlay(UserVideo video) =>
+      video.status == VideoStatus.ready &&
+      video.videoUrl != null &&
+      video.videoUrl!.isNotEmpty;
+
+  void _openPreview(UserVideo video) {
+    Navigator.of(context).push(
+      MaterialPageRoute(
+        builder: (_) =>
+            VideoPreviewScreen(videoUrl: video.videoUrl!, title: video.title),
+      ),
+    );
+  }
+
   Widget _buildVideoRow(UserVideo video) {
+    final canPlay = _canPlay(video);
+
     return Padding(
       padding: const EdgeInsets.only(bottom: 10),
       child: ChefniCard(
@@ -165,7 +255,11 @@ class _UserStudioScreenState extends State<UserStudioScreen> {
             Row(
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
-                _buildThumbnail(video),
+                InkWell(
+                  borderRadius: BorderRadius.circular(12),
+                  onTap: canPlay ? () => _openPreview(video) : null,
+                  child: _buildThumbnail(video, showPlayBadge: canPlay),
+                ),
                 const SizedBox(width: 12),
                 Expanded(
                   child: Column(
@@ -194,13 +288,20 @@ class _UserStudioScreenState extends State<UserStudioScreen> {
                     ],
                   ),
                 ),
-                IconButton(
-                  padding: EdgeInsets.zero,
-                  constraints: const BoxConstraints(),
-                  icon: const Icon(Icons.delete_outline,
-                      size: 19, color: AppTheme.mutedText),
-                  onPressed: () => _confirmDelete(video),
-                ),
+                _deleting.contains(video.id)
+                    ? const SizedBox(
+                        width: 19,
+                        height: 19,
+                        child: CircularProgressIndicator(
+                            strokeWidth: 1.8, color: AppTheme.mutedText),
+                      )
+                    : IconButton(
+                        padding: EdgeInsets.zero,
+                        constraints: const BoxConstraints(),
+                        icon: const Icon(Icons.delete_outline,
+                            size: 19, color: AppTheme.mutedText),
+                        onPressed: () => _confirmDelete(video),
+                      ),
               ],
             ),
             // A note on a ready video means the reel worked but the recipe did not.
@@ -216,6 +317,15 @@ class _UserStudioScreenState extends State<UserStudioScreen> {
               const SizedBox(height: 12),
               Row(
                 children: [
+                  if (canPlay)
+                    Expanded(
+                      child: _buildAction(
+                        icon: Icons.play_circle_outline,
+                        label: 'Watch',
+                        onTap: () => _openPreview(video),
+                      ),
+                    ),
+                  if (canPlay) const SizedBox(width: 8),
                   if (video.hasRecipeCard)
                     Expanded(
                       child: _buildAction(
@@ -233,12 +343,8 @@ class _UserStudioScreenState extends State<UserStudioScreen> {
                   Expanded(
                     child: _buildAction(
                       icon: Icons.ios_share,
-                      label: 'Share',
-                      onTap: () => SocialShareEngine.shareReel(
-                        title: video.title,
-                        videoFilePath: '',
-                        recipeCardId: video.recipeCardId?.toString(),
-                      ),
+                      label: _sharing.contains(video.id) ? 'Preparing…' : 'Share',
+                      onTap: () => _shareVideo(video),
                     ),
                   ),
                 ],
@@ -250,32 +356,48 @@ class _UserStudioScreenState extends State<UserStudioScreen> {
     );
   }
 
-  Widget _buildThumbnail(UserVideo video) {
-    if (video.thumbnailUrl != null) {
-      return ClipRRect(
-        borderRadius: BorderRadius.circular(12),
-        child: Image.network(
-          video.thumbnailUrl!,
-          width: 54,
-          height: 72,
-          fit: BoxFit.cover,
-          errorBuilder: (_, __, ___) => MediaSlot(
+  Widget _buildThumbnail(UserVideo video, {bool showPlayBadge = false}) {
+    final thumbnail = video.thumbnailUrl != null
+        ? ClipRRect(
+            borderRadius: BorderRadius.circular(12),
+            child: Image.network(
+              video.thumbnailUrl!,
+              width: 54,
+              height: 72,
+              fit: BoxFit.cover,
+              errorBuilder: (_, __, ___) => MediaSlot(
+                width: 54,
+                height: 72,
+                radius: 12,
+                seed: video.id,
+                icon: Icons.play_arrow_rounded,
+              ),
+            ),
+          )
+        : MediaSlot(
             width: 54,
             height: 72,
             radius: 12,
             seed: video.id,
             icon: Icons.play_arrow_rounded,
-          ),
-        ),
-      );
-    }
+          );
 
-    return MediaSlot(
-      width: 54,
-      height: 72,
-      radius: 12,
-      seed: video.id,
-      icon: Icons.play_arrow_rounded,
+    if (!showPlayBadge) return thumbnail;
+
+    return Stack(
+      alignment: Alignment.center,
+      children: [
+        thumbnail,
+        Container(
+          width: 26,
+          height: 26,
+          decoration: BoxDecoration(
+            color: Colors.black.withValues(alpha: 0.45),
+            shape: BoxShape.circle,
+          ),
+          child: const Icon(Icons.play_arrow_rounded, size: 17, color: Colors.white),
+        ),
+      ],
     );
   }
 

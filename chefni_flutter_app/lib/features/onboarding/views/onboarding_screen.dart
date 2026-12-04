@@ -15,18 +15,24 @@ class _OnboardingScreenState extends State<OnboardingScreen> {
   final PageController _pageController = PageController();
   int _currentPage = 0;
 
-  final List<Map<String, String>> _pages = [
+  final List<Map<String, Object>> _pages = [
     {
       'title': 'One video. One AI.',
       'subtitle': 'Turn any cooking video into a complete recipe — ingredients, steps, and cost — instantly.',
+      'icon': Icons.movie_creation_outlined,
+      'color': AppTheme.coralPrimary,
     },
     {
       'title': 'Reels that sell themselves',
       'subtitle': 'Chefni AI finds your best moment and turns it into a share-ready reel, captioned and branded.',
+      'icon': Icons.ios_share_rounded,
+      'color': AppTheme.tealPrimary,
     },
     {
       'title': 'Instant Pantry & Costing',
       'subtitle': 'Scale ingredients to any weight instantly and track pantry items before they expire.',
+      'icon': Icons.kitchen_outlined,
+      'color': AppTheme.coralPrimary,
     },
   ];
 
@@ -75,49 +81,58 @@ class _OnboardingScreenState extends State<OnboardingScreen> {
                 itemCount: _pages.length,
                 itemBuilder: (context, index) {
                   final page = _pages[index];
+                  final color = page['color']! as Color;
                   return Padding(
                     padding: const EdgeInsets.symmetric(horizontal: 32),
                     child: Column(
                       mainAxisAlignment: MainAxisAlignment.center,
                       children: [
-                        // DASHED ILLUSTRATION CONTAINER (Exact match to Screenshots 2 & 3)
-                        Container(
-                          width: 240,
-                          height: 240,
-                          decoration: BoxDecoration(
-                            color: Colors.black.withValues(alpha: 0.02),
-                            borderRadius: BorderRadius.circular(32),
-                            border: Border.all(
-                              color: AppTheme.cardBorder,
-                              width: 1.5,
-                              style: BorderStyle.solid,
-                            ),
-                          ),
-                          child: const Column(
-                            mainAxisAlignment: MainAxisAlignment.center,
-                            children: [
-                              Icon(
-                                Icons.image_outlined,
-                                size: 48,
-                                color: AppTheme.mutedText,
+                        // Branded icon badge, tweening colour/icon across slides.
+                        TweenAnimationBuilder<double>(
+                          key: ValueKey(index),
+                          tween: Tween(begin: 0.85, end: 1),
+                          duration: const Duration(milliseconds: 420),
+                          curve: Curves.easeOutBack,
+                          builder: (context, scale, child) =>
+                              Transform.scale(scale: scale, child: child),
+                          child: Container(
+                            width: 220,
+                            height: 220,
+                            decoration: BoxDecoration(
+                              gradient: RadialGradient(
+                                colors: [color.withValues(alpha: 0.18), color.withValues(alpha: 0.05)],
                               ),
-                              SizedBox(height: 12),
-                              Text(
-                                'Onboarding illustration',
-                                style: TextStyle(
-                                  color: AppTheme.mutedText,
-                                  fontSize: 14,
-                                  fontWeight: FontWeight.w500,
+                              shape: BoxShape.circle,
+                            ),
+                            child: Center(
+                              child: Container(
+                                width: 128,
+                                height: 128,
+                                decoration: BoxDecoration(
+                                  color: color,
+                                  shape: BoxShape.circle,
+                                  boxShadow: [
+                                    BoxShadow(
+                                      color: color.withValues(alpha: 0.35),
+                                      blurRadius: 24,
+                                      offset: const Offset(0, 10),
+                                    ),
+                                  ],
+                                ),
+                                child: Icon(
+                                  page['icon']! as IconData,
+                                  size: 54,
+                                  color: Colors.white,
                                 ),
                               ),
-                            ],
+                            ),
                           ),
                         ),
-                        const SizedBox(height: 48),
+                        const SizedBox(height: 44),
 
                         // HEADLINE
                         Text(
-                          page['title']!,
+                          page['title']! as String,
                           style: const TextStyle(
                             fontSize: 24,
                             fontWeight: FontWeight.w900,
@@ -130,7 +145,7 @@ class _OnboardingScreenState extends State<OnboardingScreen> {
 
                         // SUBTITLE
                         Text(
-                          page['subtitle']!,
+                          page['subtitle']! as String,
                           style: const TextStyle(
                             fontSize: 14,
                             color: AppTheme.mutedText,

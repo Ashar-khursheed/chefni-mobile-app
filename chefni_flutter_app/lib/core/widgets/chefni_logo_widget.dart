@@ -24,9 +24,9 @@ class ChefniLogoWidget extends StatelessWidget {
 
   static const String _asset = 'assets/images/chefni_logo.png';
 
-  /// The source art is 285x166 with the ribbon occupying the lower ~28%.
-  static const double _fullRatio = 285 / 166;
-  static const double _ovalRatio = 285 / 120;
+  /// The source art is 603x356 with the ribbon occupying the lower ~33%.
+  static const double _fullRatio = 603 / 356;
+  static const double _ovalRatio = 603 / 238;
 
   @override
   Widget build(BuildContext context) {

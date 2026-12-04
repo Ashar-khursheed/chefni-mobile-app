@@ -11,7 +11,7 @@ class SocialShareEngine {
   static const String _hashtags =
       '#Chefni #ChefniAI #FineFastFab #CookingReels #Recipes';
 
-  static String _deepLink(String path) => 'https://chefni.com/$path';
+  static String _deepLink(String path) => 'https://chefni.pk/$path';
 
   /// Shares the compressed, watermarked reel file itself. Falls back to a text
   /// share when the file is missing — a share sheet with a broken attachment is

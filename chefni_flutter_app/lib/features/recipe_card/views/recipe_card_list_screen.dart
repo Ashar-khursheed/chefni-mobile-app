@@ -9,16 +9,27 @@ import 'recipe_card_screen.dart';
 
 /// Every recipe card Chefni has generated from this account's videos.
 class RecipeCardListScreen extends StatelessWidget {
-  const RecipeCardListScreen({super.key});
+  const RecipeCardListScreen({super.key, this.onOpenMenu});
+
+  /// Opens the app drawer. Null when the screen is not hosted by the shell.
+  final VoidCallback? onOpenMenu;
 
   @override
   Widget build(BuildContext context) {
+    final canPop = Navigator.of(context).canPop();
+
     return Scaffold(
       backgroundColor: AppTheme.bgShell,
       appBar: AppBar(
         backgroundColor: AppTheme.bgShell,
         elevation: 0,
         foregroundColor: AppTheme.darkText,
+        // As a shell tab there is nothing to pop back to, so the drawer
+        // takes the leading slot instead of a back arrow.
+        leading: !canPop && onOpenMenu != null
+            ? IconButton(icon: const Icon(Icons.menu), onPressed: onOpenMenu)
+            : null,
+        automaticallyImplyLeading: canPop,
         title: Text('My recipe cards', style: AppTheme.display(size: 18)),
       ),
       body: AsyncView<List<RecipeCard>>(

@@ -68,10 +68,14 @@ class _PhoneEntryScreenState extends State<PhoneEntryScreen> {
       backgroundColor: AppTheme.bgShell,
       body: SafeArea(
         child: ListView(
-          padding: const EdgeInsets.fromLTRB(24, 32, 24, 32),
+          padding: EdgeInsets.zero,
           children: [
-            const Center(child: ChefniLogoWidget(width: 170)),
-            const SizedBox(height: 34),
+            _buildHero(),
+            Padding(
+              padding: const EdgeInsets.fromLTRB(24, 28, 24, 32),
+              child: Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
             Text('Enter your number', style: AppTheme.display(size: 24)),
             const SizedBox(height: 8),
             Text(
@@ -120,9 +124,30 @@ class _PhoneEntryScreenState extends State<PhoneEntryScreen> {
                 ),
               ),
             ),
+                ],
+              ),
+            ),
           ],
         ),
       ),
+    );
+  }
+
+  /// A blue-to-white banner echoing the app icon's backdrop, so the very
+  /// first screen reads as branded rather than a plain white form.
+  Widget _buildHero() {
+    return Container(
+      width: double.infinity,
+      padding: const EdgeInsets.fromLTRB(24, 40, 24, 36),
+      decoration: const BoxDecoration(
+        gradient: LinearGradient(
+          colors: [AppTheme.tealPrimary, Color(0xFFBFE2F5), AppTheme.bgShell],
+          stops: [0.0, 0.55, 1.0],
+          begin: Alignment.topCenter,
+          end: Alignment.bottomCenter,
+        ),
+      ),
+      child: const Center(child: ChefniLogoWidget(width: 210)),
     );
   }
 

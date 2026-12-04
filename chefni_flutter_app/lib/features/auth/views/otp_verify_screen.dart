@@ -84,6 +84,10 @@ class _OtpVerifyScreenState extends State<OtpVerifyScreen> {
       // Stays submitting on success: the gate swaps this screen out, and
       // re-enabling would let a second submit reuse a spent code.
       widget.onAuthenticated(session);
+      // This screen (and the phone-entry screen below it) were pushed on
+      // top of the root route, so the gate rebuilding into the shell is
+      // invisible until they're popped off.
+      Navigator.of(context).popUntil((route) => route.isFirst);
     } on ApiException catch (e) {
       if (!mounted) return;
       setState(() {

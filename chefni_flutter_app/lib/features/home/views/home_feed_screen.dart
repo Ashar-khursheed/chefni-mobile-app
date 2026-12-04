@@ -9,6 +9,7 @@ import '../../../core/theme/app_theme.dart';
 import '../../../core/widgets/async_view.dart';
 import '../../../core/widgets/chefni_logo_widget.dart';
 import '../../../core/widgets/chefni_ui.dart';
+import '../../../core/widgets/fade_slide_in.dart';
 import '../../discover/views/discover_screen.dart';
 import '../../notifications/views/notifications_screen.dart';
 import '../../recipe_detail/views/recipe_detail_screen.dart';
@@ -16,7 +17,10 @@ import '../../shopping_list/views/shopping_list_screen.dart';
 import '../../subscription/views/paywall_screen.dart';
 
 class HomeFeedScreen extends StatefulWidget {
-  const HomeFeedScreen({super.key});
+  const HomeFeedScreen({super.key, this.onOpenMenu});
+
+  /// Opens the app drawer. Null when the screen is not hosted by the shell.
+  final VoidCallback? onOpenMenu;
 
   @override
   State<HomeFeedScreen> createState() => _HomeFeedScreenState();
@@ -52,13 +56,19 @@ class _HomeFeedScreenState extends State<HomeFeedScreen> {
             child: ListView(
               padding: const EdgeInsets.fromLTRB(20, 20, 20, 28),
               children: [
-                _buildHeader(session.name),
+                _buildHeader(),
                 const SizedBox(height: 14),
-                _buildCreditTracker(session),
+                FadeSlideIn(child: _buildCreditTracker(session)),
                 const SizedBox(height: 14),
-                _buildSearchBar(),
+                FadeSlideIn(
+                  delay: const Duration(milliseconds: 80),
+                  child: _buildSearchBar(),
+                ),
                 const SizedBox(height: 14),
-                _buildMyKitchenRow(),
+                FadeSlideIn(
+                  delay: const Duration(milliseconds: 140),
+                  child: _buildMyKitchenRow(),
+                ),
                 const SizedBox(height: 18),
                 _buildCuisineChips(data.cuisines),
                 if (data.recipes.isEmpty)
@@ -72,7 +82,10 @@ class _HomeFeedScreenState extends State<HomeFeedScreen> {
                   )
                 else ...[
                   const SizedBox(height: 18),
-                  _buildRecipeGrid(data.recipes, reload),
+                  FadeSlideIn(
+                    delay: const Duration(milliseconds: 200),
+                    child: _buildRecipeGrid(data.recipes, reload),
+                  ),
                 ],
                 if (session.showUpgradePrompts) ...[
                   const SizedBox(height: 14),
@@ -103,12 +116,14 @@ class _HomeFeedScreenState extends State<HomeFeedScreen> {
     }
   }
 
-  Widget _buildHeader(String name) {
+  Widget _buildHeader() {
     return Row(
       mainAxisAlignment: MainAxisAlignment.spaceBetween,
       children: [
-        const SizedBox(width: 38),
-        const ChefniLogoWidget(width: 108, showTagline: false),
+        widget.onOpenMenu != null
+            ? ChefniCircleButton(icon: Icons.menu, onTap: widget.onOpenMenu!)
+            : const SizedBox(width: 38),
+        const ChefniLogoWidget(width: 128, showTagline: false),
         ChefniCircleButton(
           icon: Icons.notifications_none,
           showDot: true,
@@ -135,7 +150,7 @@ class _HomeFeedScreenState extends State<HomeFeedScreen> {
       child: Container(
         padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 14),
         decoration: BoxDecoration(
-          color: AppTheme.coralPrimary,
+          gradient: AppTheme.unlockBannerGradient,
           borderRadius: BorderRadius.circular(16),
           boxShadow: AppTheme.coralGlow(0.28),
         ),
