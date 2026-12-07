@@ -84,7 +84,12 @@ class _RegisterScreenState extends State<RegisterScreen> {
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
-              const SizedBox(height: 12),
+              ChefniCircleButton(
+                icon: Icons.arrow_back_ios_new,
+                iconSize: 16,
+                onTap: () => Navigator.of(context).pop(),
+              ),
+              const SizedBox(height: 18),
               Text(
                 _isLoginMode ? 'Welcome back' : 'Create account',
                 style: AppTheme.display(size: 28),

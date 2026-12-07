@@ -41,72 +41,77 @@ class AppDrawer extends StatelessWidget {
               child: ListView(
                 padding: const EdgeInsets.symmetric(vertical: 8),
                 children: [
-                  if (session.hasCreatorTools)
+                  // Admins operate the platform, not a kitchen — the drawer
+                  // keeps only the account-level items for them and skips
+                  // every consumer/restaurant business feature below.
+                  if (!session.isAdmin) ...[
+                    if (session.hasCreatorTools)
+                      _tile(
+                        context,
+                        icon: Icons.bar_chart_rounded,
+                        label: 'Creator Studio',
+                        screen: const UserStudioScreen(),
+                      ),
                     _tile(
                       context,
-                      icon: Icons.bar_chart_rounded,
-                      label: 'Creator Studio',
-                      screen: const UserStudioScreen(),
-                    ),
-                  _tile(
-                    context,
-                    icon: Icons.receipt_long_outlined,
-                    label: 'My recipe cards',
-                    screen: const RecipeCardListScreen(),
-                  ),
-                  _tile(
-                    context,
-                    icon: Icons.checklist_rtl_outlined,
-                    label: 'Shopping list',
-                    screen: const ShoppingListScreen(),
-                  ),
-                  _tile(
-                    context,
-                    icon: Icons.kitchen_outlined,
-                    label: 'Inventory',
-                    screen: const InventoryScreen(),
-                  ),
-                  _tile(
-                    context,
-                    icon: Icons.notifications_none,
-                    label: 'Notifications',
-                    screen: const NotificationsScreen(),
-                  ),
-                  if (session.hasCreatorTools)
-                    _tile(
-                      context,
-                      icon: Icons.menu_book_outlined,
-                      label: 'Export cookbook',
-                      screen: const CookbookExportScreen(),
-                    ),
-                  if (session.tier == SubscriptionTier.restaurantPro) ...[
-                    const _DrawerDivider(),
-                    _tile(
-                      context,
-                      icon: Icons.storefront_outlined,
-                      label: 'My locations',
-                      screen: const StoreSwitcherScreen(),
-                    ),
-                    _tile(
-                      context,
-                      icon: Icons.groups_outlined,
-                      label: 'Team',
-                      screen: const TeamScreen(),
+                      icon: Icons.receipt_long_outlined,
+                      label: 'My recipe cards',
+                      screen: const RecipeCardListScreen(),
                     ),
                     _tile(
                       context,
                       icon: Icons.checklist_rtl_outlined,
-                      label: 'HACCP logs',
-                      screen: const HaccpScreen(),
+                      label: 'Shopping list',
+                      screen: const ShoppingListScreen(),
                     ),
                     _tile(
                       context,
-                      icon: Icons.sell_outlined,
-                      label: 'White-label branding',
-                      screen: const WhiteLabelScreen(),
+                      icon: Icons.kitchen_outlined,
+                      label: 'Inventory',
+                      screen: const InventoryScreen(),
                     ),
+                    _tile(
+                      context,
+                      icon: Icons.notifications_none,
+                      label: 'Notifications',
+                      screen: const NotificationsScreen(),
+                    ),
+                    if (session.hasCreatorTools)
+                      _tile(
+                        context,
+                        icon: Icons.menu_book_outlined,
+                        label: 'Export cookbook',
+                        screen: const CookbookExportScreen(),
+                      ),
+                    if (session.tier == SubscriptionTier.restaurantPro) ...[
+                      const _DrawerDivider(),
+                      _tile(
+                        context,
+                        icon: Icons.storefront_outlined,
+                        label: 'My locations',
+                        screen: const StoreSwitcherScreen(),
+                      ),
+                      _tile(
+                        context,
+                        icon: Icons.groups_outlined,
+                        label: 'Team',
+                        screen: const TeamScreen(),
+                      ),
+                      _tile(
+                        context,
+                        icon: Icons.checklist_rtl_outlined,
+                        label: 'HACCP logs',
+                        screen: const HaccpScreen(),
+                      ),
+                      _tile(
+                        context,
+                        icon: Icons.sell_outlined,
+                        label: 'White-label branding',
+                        screen: const WhiteLabelScreen(),
+                      ),
+                    ],
+                    const _DrawerDivider(),
                   ],
-                  const _DrawerDivider(),
                   _tile(
                     context,
                     icon: Icons.person_outline,
@@ -216,9 +221,11 @@ class AppDrawer extends StatelessWidget {
               borderRadius: BorderRadius.circular(999),
             ),
             child: Text(
-              trialDays != null
-                  ? '${session.tier.label} · $trialDays days left'
-                  : session.tier.label,
+              session.isAdmin
+                  ? 'Platform admin'
+                  : trialDays != null
+                      ? '${session.tier.label} · $trialDays days left'
+                      : session.tier.label,
               style: AppTheme.display(size: 11.5, color: Colors.white),
             ),
           ),

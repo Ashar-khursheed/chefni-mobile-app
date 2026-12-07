@@ -83,24 +83,33 @@ class _SettingsScreenState extends State<SettingsScreen> {
           const SizedBox(height: 22),
           _sectionHeader('ACCOUNT'),
           _group([
-            _row('Edit profile', onTap: () => _open(const ProfileScreen())),
             _row(
-              'Subscription',
-              value: session.tier.label,
-              onTap: () => _open(const PaywallScreen()),
+              'Edit profile',
+              onTap: () => _open(const ProfileScreen()),
+              isLast: session.isAdmin,
             ),
-            _row('Payment methods',
-                onTap: () => _open(const PaywallScreen()), isLast: true),
+            // Admins operate the platform rather than subscribing to it.
+            if (!session.isAdmin) ...[
+              _row(
+                'Subscription',
+                value: session.tier.label,
+                onTap: () => _open(const PaywallScreen()),
+              ),
+              _row('Payment methods',
+                  onTap: () => _open(const PaywallScreen()), isLast: true),
+            ],
           ]),
           const SizedBox(height: 22),
-          _sectionHeader('KITCHEN'),
-          _group([
-            _row('Shopping list', onTap: () => _open(const ShoppingListScreen())),
-            _row('Pantry inventory', onTap: () => _open(const InventoryScreen())),
-            _row('Recipe cost calculator',
-                onTap: () => _open(const CalculatorScreen()), isLast: true),
-          ]),
-          const SizedBox(height: 22),
+          if (!session.isAdmin) ...[
+            _sectionHeader('KITCHEN'),
+            _group([
+              _row('Shopping list', onTap: () => _open(const ShoppingListScreen())),
+              _row('Pantry inventory', onTap: () => _open(const InventoryScreen())),
+              _row('Recipe cost calculator',
+                  onTap: () => _open(const CalculatorScreen()), isLast: true),
+            ]),
+            const SizedBox(height: 22),
+          ],
           _sectionHeader('PREFERENCES'),
           _group([
             _switchRow(

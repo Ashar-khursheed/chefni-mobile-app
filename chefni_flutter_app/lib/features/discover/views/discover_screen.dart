@@ -54,7 +54,17 @@ class _DiscoverScreenState extends State<DiscoverScreen> {
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
-                  Text('Discover', style: AppTheme.display(size: 24)),
+                  Row(
+                    children: [
+                      ChefniCircleButton(
+                        icon: Icons.arrow_back_ios_new,
+                        iconSize: 16,
+                        onTap: () => Navigator.of(context).pop(),
+                      ),
+                      const SizedBox(width: 12),
+                      Text('Discover', style: AppTheme.display(size: 24)),
+                    ],
+                  ),
                   const SizedBox(height: 14),
                   ChefniCard(
                     radius: 16,

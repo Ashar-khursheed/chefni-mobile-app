@@ -2,8 +2,12 @@
 // ApiClient: bearer token in localStorage, {success, message, errors} JSON
 // envelope, no silent fallback to fake data on failure.
 
+// Defaults to the live backend so a deploy that forgets to set the env var
+// still works, instead of silently calling a host's own loopback address.
+// For local dev against `php artisan serve`, set
+// NEXT_PUBLIC_CHEFNI_API_URL=http://127.0.0.1:8000/api in .env.local.
 const API_BASE =
-  process.env.NEXT_PUBLIC_CHEFNI_API_URL || 'http://127.0.0.1:8000/api';
+  process.env.NEXT_PUBLIC_CHEFNI_API_URL || 'https://api.chefni.pk/api';
 
 const TOKEN_KEY = 'chefni_admin_token';
 

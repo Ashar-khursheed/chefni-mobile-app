@@ -2,7 +2,6 @@ import 'dart:async';
 import 'dart:convert';
 import 'dart:io';
 
-import 'package:flutter/foundation.dart';
 import 'package:http/http.dart' as http;
 import 'package:shared_preferences/shared_preferences.dart';
 
@@ -45,17 +44,19 @@ class ApiClient {
   String? get token => _token;
   bool get hasToken => _token != null && _token!.isNotEmpty;
 
-  /// Emulators cannot reach the host via 127.0.0.1: Android maps it to
-  /// 10.0.2.2. Override at build time with
-  /// `--dart-define=CHEFNI_API_URL=https://api.example.com`.
+  /// Defaults to the live backend so an ordinary build (no flags) works on a
+  /// real device. `127.0.0.1`/`10.0.2.2` on a phone or emulator never reaches
+  /// a developer's machine, so pointing there by default silently breaks
+  /// every network call in any build someone forgets to flag.
+  ///
+  /// For local development against `php artisan serve`, override explicitly:
+  /// `--dart-define=CHEFNI_API_URL=http://10.0.2.2:8000/api` (Android emulator)
+  /// or `--dart-define=CHEFNI_API_URL=http://127.0.0.1:8000/api` (web/desktop).
   static String resolveBaseUrl() {
     const fromEnv = String.fromEnvironment('CHEFNI_API_URL');
     if (fromEnv.isNotEmpty) return fromEnv;
 
-    if (!kIsWeb && Platform.isAndroid) {
-      return 'http://10.0.2.2:8000/api';
-    }
-    return 'http://127.0.0.1:8000/api';
+    return 'https://api.chefni.pk/api';
   }
 
   Future<void> loadToken() async {
