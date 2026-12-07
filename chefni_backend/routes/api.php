@@ -44,6 +44,7 @@ Route::get('/recipes/{slug}', [RecipeController::class, 'show']);
 
 Route::get('/reels/official', [OfficialReelController::class, 'index']);
 Route::get('/reels/official/{id}', [OfficialReelController::class, 'show']);
+Route::get('/reels/official/{id}/comments', [OfficialReelController::class, 'comments']);
 
 Route::get('/subscriptions/plans', [SubscriptionController::class, 'plans']);
 Route::get('/geo/pricing', [GeoPricingController::class, 'getPricingForLocation']);
@@ -61,6 +62,7 @@ Route::middleware('auth:sanctum')->group(function () {
     Route::get('/me/saved-recipes', [RecipeController::class, 'saved']);
 
     Route::post('/reels/official/{id}/like', [OfficialReelController::class, 'like']);
+    Route::post('/reels/official/{id}/comments', [OfficialReelController::class, 'storeComment']);
 
     Route::get('/shopping-list', [ShoppingListController::class, 'index']);
     Route::post('/shopping-list', [ShoppingListController::class, 'store']);

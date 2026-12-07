@@ -39,7 +39,7 @@ class _HomeFeedScreenState extends State<HomeFeedScreen> {
       body: SafeArea(
         bottom: false,
         child: AsyncView<_HomeData>(
-          key: ValueKey(_cuisine),
+          watch: _cuisine,
           load: () async {
             final results = await Future.wait([
               services.recipes.fetchRecipes(cuisine: _cuisine),
@@ -280,6 +280,9 @@ class _HomeFeedScreenState extends State<HomeFeedScreen> {
       height: 38,
       child: ListView.separated(
         scrollDirection: Axis.horizontal,
+        // Without trailing padding the last chip can land flush against the
+        // screen edge mid-scroll, reading as clipped rather than scrollable.
+        padding: const EdgeInsets.only(right: 20),
         itemCount: cuisines.length,
         separatorBuilder: (_, __) => const SizedBox(width: 10),
         itemBuilder: (_, i) => ChefniChip(

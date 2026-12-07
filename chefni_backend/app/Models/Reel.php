@@ -41,6 +41,11 @@ class Reel extends Model
         return $this->belongsToMany(User::class, 'reel_likes')->withTimestamps();
     }
 
+    public function comments()
+    {
+        return $this->hasMany(ReelComment::class)->latest();
+    }
+
     public function toApiArray(bool $isLiked = false): array
     {
         return [
@@ -51,7 +56,7 @@ class Reel extends Model
             'video_url' => $this->video_url,
             'duration_sec' => $this->duration_sec,
             'likes_count' => $this->likes_count,
-            'comments_count' => $this->recipe?->comments_count ?? 0,
+            'comments_count' => $this->comments_count ?? $this->comments()->count(),
             'is_official' => (bool) $this->is_official,
             'is_liked' => $isLiked,
             'recipe_id' => $this->recipe?->slug ?? (string) $this->recipe_id,

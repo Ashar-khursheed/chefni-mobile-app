@@ -107,7 +107,7 @@ class _DiscoverScreenState extends State<DiscoverScreen> {
             ),
             Expanded(
               child: AsyncView<List<Recipe>>(
-                key: ValueKey('$_cuisine|$_query'),
+                watch: '$_cuisine|$_query',
                 load: () => services.recipes
                     .fetchRecipes(cuisine: _cuisine, search: _query),
                 builder: (context, recipes, reload) {

@@ -136,6 +136,7 @@ class _ReelPageState extends State<_ReelPage> {
   bool _initialising = true;
   String? _playbackError;
   bool _userPaused = false;
+  int? _commentsCountOverride;
 
   @override
   void initState() {
@@ -163,6 +164,9 @@ class _ReelPageState extends State<_ReelPage> {
         await controller.dispose();
         return;
       }
+      // Keeps the play/pause button in sync when playback starts or stops
+      // from visibility changes, not just from the button itself.
+      controller.addListener(_onPlaybackChanged);
       setState(() {
         _controller = controller;
         _initialising = false;
@@ -177,8 +181,13 @@ class _ReelPageState extends State<_ReelPage> {
     }
   }
 
+  void _onPlaybackChanged() {
+    if (mounted) setState(() {});
+  }
+
   @override
   void dispose() {
+    _controller?.removeListener(_onPlaybackChanged);
     _controller?.dispose();
     super.dispose();
   }
@@ -208,11 +217,24 @@ class _ReelPageState extends State<_ReelPage> {
     });
   }
 
+  Future<void> _openComments() async {
+    final newCount = await showModalBottomSheet<int>(
+      context: context,
+      isScrollControlled: true,
+      backgroundColor: Colors.transparent,
+      builder: (_) => _CommentsSheet(reelId: widget.reel.id),
+    );
+    if (newCount != null && mounted) {
+      setState(() => _commentsCountOverride = newCount);
+    }
+  }
+
   @override
   Widget build(BuildContext context) {
     final reel = widget.reel;
     final isLiked = widget.likeOverride?.isLiked ?? reel.isLiked;
     final likesCount = widget.likeOverride?.likesCount ?? reel.likesCount;
+    final commentsCount = _commentsCountOverride ?? reel.commentsCount;
 
     return VisibilityDetector(
       key: Key('reel-${reel.id}'),
@@ -248,23 +270,22 @@ class _ReelPageState extends State<_ReelPage> {
                 const SizedBox(height: 20),
                 _action(
                   icon: Icons.chat_bubble_outline,
-                  label: '${reel.commentsCount}',
-                  onTap: () => ScaffoldMessenger.of(context).showSnackBar(
-                    SnackBar(
-                      content: Text('Comments are coming soon.',
-                          style: AppTheme.body(size: 13.5, color: Colors.white)),
-                      backgroundColor: AppTheme.darkText,
-                      behavior: SnackBarBehavior.floating,
-                      shape:
-                          RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
-                    ),
-                  ),
+                  label: '$commentsCount',
+                  onTap: _openComments,
                 ),
                 const SizedBox(height: 20),
                 _action(
                   icon: Icons.share_outlined,
                   label: 'Share',
                   onTap: widget.onShare,
+                ),
+                const SizedBox(height: 20),
+                _action(
+                  icon: (_controller?.value.isPlaying ?? false)
+                      ? Icons.pause
+                      : Icons.play_arrow,
+                  label: (_controller?.value.isPlaying ?? false) ? 'Pause' : 'Play',
+                  onTap: _togglePlayback,
                 ),
               ],
             ),
@@ -449,6 +470,195 @@ class _GlassButton extends StatelessWidget {
         ),
         child: Icon(icon, size: 21, color: Colors.white),
       ),
+    );
+  }
+}
+
+/// Comments for one reel: a real list backed by the API, with a box to post
+/// a new one — replacing the old "coming soon" placeholder.
+class _CommentsSheet extends StatefulWidget {
+  const _CommentsSheet({required this.reelId});
+
+  final String reelId;
+
+  @override
+  State<_CommentsSheet> createState() => _CommentsSheetState();
+}
+
+class _CommentsSheetState extends State<_CommentsSheet> {
+  final _bodyController = TextEditingController();
+  List<ReelComment>? _comments;
+  String? _loadError;
+  bool _isPosting = false;
+
+  @override
+  void initState() {
+    super.initState();
+    _load();
+  }
+
+  Future<void> _load() async {
+    try {
+      final comments = await ServiceScope.of(context).reels.fetchComments(widget.reelId);
+      if (mounted) setState(() => _comments = comments);
+    } on ApiException catch (e) {
+      if (mounted) setState(() => _loadError = e.message);
+    }
+  }
+
+  Future<void> _post() async {
+    final body = _bodyController.text.trim();
+    if (body.isEmpty || _isPosting) return;
+
+    setState(() => _isPosting = true);
+    try {
+      final result = await ServiceScope.of(context).reels.postComment(widget.reelId, body);
+      if (!mounted) return;
+      setState(() {
+        _comments = [result.comment, ...?_comments];
+        _bodyController.clear();
+      });
+      Navigator.of(context).pop(result.commentsCount);
+    } on ApiException catch (e) {
+      if (mounted) showApiError(context, e);
+    } finally {
+      if (mounted) setState(() => _isPosting = false);
+    }
+  }
+
+  @override
+  void dispose() {
+    _bodyController.dispose();
+    super.dispose();
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    return DraggableScrollableSheet(
+      initialChildSize: 0.6,
+      minChildSize: 0.4,
+      maxChildSize: 0.9,
+      expand: false,
+      builder: (context, scrollController) {
+        return Container(
+          decoration: const BoxDecoration(
+            color: AppTheme.bgShell,
+            borderRadius: BorderRadius.vertical(top: Radius.circular(22)),
+          ),
+          child: Column(
+            children: [
+              const SizedBox(height: 10),
+              Container(
+                width: 36,
+                height: 4,
+                decoration: BoxDecoration(
+                  color: AppTheme.cardBorder,
+                  borderRadius: BorderRadius.circular(999),
+                ),
+              ),
+              Padding(
+                padding: const EdgeInsets.fromLTRB(20, 14, 20, 10),
+                child: Text('Comments', style: AppTheme.display(size: 16)),
+              ),
+              const Divider(height: 1, color: AppTheme.hairline),
+              Expanded(child: _buildBody(scrollController)),
+              SafeArea(
+                top: false,
+                child: Padding(
+                  padding: const EdgeInsets.fromLTRB(16, 10, 16, 10),
+                  child: Row(
+                    children: [
+                      Expanded(
+                        child: TextField(
+                          controller: _bodyController,
+                          minLines: 1,
+                          maxLines: 4,
+                          decoration: const InputDecoration(
+                            hintText: 'Add a comment…',
+                          ),
+                        ),
+                      ),
+                      const SizedBox(width: 10),
+                      _isPosting
+                          ? const SizedBox(
+                              width: 22,
+                              height: 22,
+                              child: CircularProgressIndicator(
+                                color: AppTheme.coralPrimary,
+                                strokeWidth: 2.5,
+                              ),
+                            )
+                          : GestureDetector(
+                              onTap: _post,
+                              child: const Icon(Icons.send_rounded,
+                                  color: AppTheme.coralPrimary, size: 26),
+                            ),
+                    ],
+                  ),
+                ),
+              ),
+            ],
+          ),
+        );
+      },
+    );
+  }
+
+  Widget _buildBody(ScrollController scrollController) {
+    if (_loadError != null) {
+      return Center(
+        child: Text(_loadError!, style: AppTheme.body(size: 13.5, color: AppTheme.mutedText)),
+      );
+    }
+    final comments = _comments;
+    if (comments == null) {
+      return const Center(
+        child: CircularProgressIndicator(color: AppTheme.coralPrimary, strokeWidth: 2.5),
+      );
+    }
+    if (comments.isEmpty) {
+      return Center(
+        child: Text('No comments yet — be the first.',
+            style: AppTheme.body(size: 13.5, color: AppTheme.mutedText)),
+      );
+    }
+    return ListView.separated(
+      controller: scrollController,
+      padding: const EdgeInsets.symmetric(horizontal: 20, vertical: 12),
+      itemCount: comments.length,
+      separatorBuilder: (_, __) => const SizedBox(height: 16),
+      itemBuilder: (_, i) {
+        final c = comments[i];
+        return Row(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            Container(
+              width: 32,
+              height: 32,
+              decoration: const BoxDecoration(
+                gradient: AppTheme.logoGradient,
+                shape: BoxShape.circle,
+              ),
+              alignment: Alignment.center,
+              child: Text(
+                c.author.isEmpty ? '?' : c.author[0].toUpperCase(),
+                style: AppTheme.display(size: 12, color: Colors.white),
+              ),
+            ),
+            const SizedBox(width: 10),
+            Expanded(
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Text(c.author, style: AppTheme.display(size: 13, weight: FontWeight.w700)),
+                  const SizedBox(height: 2),
+                  Text(c.body, style: AppTheme.body(size: 13.5, height: 1.35)),
+                ],
+              ),
+            ),
+          ],
+        );
+      },
     );
   }
 }

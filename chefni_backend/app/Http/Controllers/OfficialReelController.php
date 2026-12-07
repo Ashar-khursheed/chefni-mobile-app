@@ -14,6 +14,7 @@ class OfficialReelController extends Controller
     public function index(Request $request)
     {
         $reels = Reel::with(['user', 'recipe'])
+            ->withCount('comments')
             ->where('is_official', true)
             ->latest('id')
             ->get();
@@ -63,6 +64,43 @@ class OfficialReelController extends Controller
             'is_liked' => $isLiked,
             'likes_count' => $reel->fresh()->likes_count,
         ]);
+    }
+
+    /**
+     * Public: anyone can read a reel's comments, newest first.
+     */
+    public function comments(int $id)
+    {
+        $reel = Reel::where('is_official', true)->findOrFail($id);
+
+        $comments = $reel->comments()->with('user')->paginate(20);
+
+        return response()->json([
+            'success' => true,
+            'data' => $comments->getCollection()->map(fn ($c) => $c->toApiArray())->values(),
+            'has_more' => $comments->hasMorePages(),
+        ]);
+    }
+
+    public function storeComment(Request $request, int $id)
+    {
+        $reel = Reel::where('is_official', true)->findOrFail($id);
+
+        $validated = $request->validate([
+            'body' => ['required', 'string', 'max:500'],
+        ]);
+
+        $comment = $reel->comments()->create([
+            'user_id' => $request->user()->id,
+            'body' => $validated['body'],
+        ]);
+        $comment->load('user');
+
+        return response()->json([
+            'success' => true,
+            'data' => $comment->toApiArray(),
+            'comments_count' => $reel->comments()->count(),
+        ], 201);
     }
 
     private function likedIds(Request $request)

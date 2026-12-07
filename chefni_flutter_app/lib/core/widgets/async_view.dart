@@ -3,10 +3,17 @@ import 'package:flutter/material.dart';
 import '../network/api_client.dart';
 import '../theme/app_theme.dart';
 import 'chefni_ui.dart';
+import 'shimmer_box.dart';
 
 /// Renders a future with consistent loading, error and empty states, and a
 /// retry that actually re-runs the request. Screens use this instead of each
 /// hand-rolling a spinner.
+///
+/// Pass [watch] (e.g. the active filter) instead of a changing widget `key`
+/// when a screen refetches on some value changing. A changing `key` tears
+/// down and rebuilds this whole widget, which drops any already-loaded data
+/// behind a full-screen spinner. [watch] instead keeps the previous data on
+/// screen with a thin top progress bar while the new request is in flight.
 class AsyncView<T> extends StatefulWidget {
   const AsyncView({
     super.key,
@@ -15,9 +22,11 @@ class AsyncView<T> extends StatefulWidget {
     this.emptyCheck,
     this.emptyBuilder,
     this.loadingBuilder,
+    this.watch,
   });
 
-  /// Called on first build and on every retry / refresh.
+  /// Called on first build, on every retry / refresh, and whenever [watch]
+  /// changes.
   final Future<T> Function() load;
   final Widget Function(BuildContext context, T data, VoidCallback reload) builder;
 
@@ -26,12 +35,18 @@ class AsyncView<T> extends StatefulWidget {
   final WidgetBuilder? emptyBuilder;
   final WidgetBuilder? loadingBuilder;
 
+  /// Re-runs [load] when this changes between builds, without discarding
+  /// whatever data is already on screen.
+  final Object? watch;
+
   @override
   State<AsyncView<T>> createState() => AsyncViewState<T>();
 }
 
 class AsyncViewState<T> extends State<AsyncView<T>> {
   late Future<T> _future;
+  T? _lastData;
+  bool _isRevalidating = false;
 
   @override
   void initState() {
@@ -39,7 +54,25 @@ class AsyncViewState<T> extends State<AsyncView<T>> {
     _future = widget.load();
   }
 
-  void reload() => setState(() => _future = widget.load());
+  @override
+  void didUpdateWidget(AsyncView<T> oldWidget) {
+    super.didUpdateWidget(oldWidget);
+    if (widget.watch != oldWidget.watch) {
+      _refetch();
+    }
+  }
+
+  void reload() => _refetch(keepData: false);
+
+  /// [keepData] false clears the stale-data view (a real "try again" after a
+  /// genuine error); true is the quiet background refetch from [watch].
+  void _refetch({bool keepData = true}) {
+    if (!keepData) _lastData = null;
+    setState(() {
+      _isRevalidating = keepData && _lastData != null;
+      _future = widget.load();
+    });
+  }
 
   @override
   Widget build(BuildContext context) {
@@ -47,14 +80,27 @@ class AsyncViewState<T> extends State<AsyncView<T>> {
       future: _future,
       builder: (context, snapshot) {
         if (snapshot.connectionState == ConnectionState.waiting) {
-          return widget.loadingBuilder?.call(context) ?? const _Loading();
+          final stale = _lastData;
+          if (stale != null) {
+            return _buildStaleWithProgress(context, stale);
+          }
+          return widget.loadingBuilder?.call(context) ?? const _Skeleton();
         }
 
         if (snapshot.hasError) {
+          final stale = _lastData;
+          if (stale != null) {
+            // A background revalidation failed — keep showing what we had
+            // rather than replacing a working screen with an error panel.
+            return widget.builder(context, stale, reload);
+          }
           return ErrorState(error: snapshot.error!, onRetry: reload);
         }
 
         final data = snapshot.data as T;
+        _lastData = data;
+        _isRevalidating = false;
+
         if (widget.emptyCheck?.call(data) ?? false) {
           return widget.emptyBuilder?.call(context) ?? const _Empty();
         }
@@ -63,19 +109,48 @@ class AsyncViewState<T> extends State<AsyncView<T>> {
       },
     );
   }
+
+  Widget _buildStaleWithProgress(BuildContext context, T stale) {
+    if (widget.emptyCheck?.call(stale) ?? false) {
+      return widget.emptyBuilder?.call(context) ?? const _Empty();
+    }
+    return Stack(
+      children: [
+        widget.builder(context, stale, reload),
+        if (_isRevalidating)
+          const Positioned(
+            top: 0,
+            left: 0,
+            right: 0,
+            child: LinearProgressIndicator(
+              minHeight: 2.5,
+              color: AppTheme.coralPrimary,
+              backgroundColor: Colors.transparent,
+            ),
+          ),
+      ],
+    );
+  }
 }
 
-class _Loading extends StatelessWidget {
-  const _Loading();
+/// Generic first-load placeholder for screens that don't pass their own
+/// [AsyncView.loadingBuilder] — a shimmering stand-in shape rather than a
+/// bare spinner.
+class _Skeleton extends StatelessWidget {
+  const _Skeleton();
 
   @override
-  Widget build(BuildContext context) => const Center(
-        child: Padding(
-          padding: EdgeInsets.symmetric(vertical: 60),
-          child: CircularProgressIndicator(
-            color: AppTheme.coralPrimary,
-            strokeWidth: 2.5,
-          ),
+  Widget build(BuildContext context) => const Padding(
+        padding: EdgeInsets.symmetric(horizontal: 20, vertical: 24),
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            ShimmerBox(width: 160, height: 16),
+            SizedBox(height: 18),
+            ShimmerBox(width: double.infinity, height: 70, radius: 16),
+            SizedBox(height: 18),
+            ShimmerCardGrid(itemCount: 4),
+          ],
         ),
       );
 }

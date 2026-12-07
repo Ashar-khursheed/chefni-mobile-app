@@ -44,7 +44,7 @@ class _PaywallScreenState extends State<PaywallScreen> {
         ),
       ),
       body: AsyncView<List<PlanTier>>(
-        key: ValueKey(region),
+        watch: region,
         load: () => services.subscriptions.fetchPlans(region: region),
         builder: (context, plans, reload) {
           final selected = plans.firstWhere(

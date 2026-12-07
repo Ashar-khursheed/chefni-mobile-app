@@ -209,7 +209,7 @@ class _UsersTabState extends State<_UsersTab> {
         ),
         Expanded(
           child: AsyncView<List<AdminUser>>(
-            key: ValueKey(_query),
+            watch: _query,
             load: () => admin.fetchUsers(search: _query),
             builder: (context, users, reload) {
               if (users.isEmpty) {
