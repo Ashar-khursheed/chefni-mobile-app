@@ -146,7 +146,7 @@ class SectionHeader extends StatelessWidget {
               style: AppTheme.display(
                 size: 13,
                 weight: FontWeight.w700,
-                color: AppTheme.tealPrimary,
+                color: AppTheme.coralPrimary,
               ),
             ),
           ),
@@ -219,10 +219,10 @@ class ChefniCheckbox extends StatelessWidget {
       width: 21,
       height: 21,
       decoration: BoxDecoration(
-        color: checked ? AppTheme.tealPrimary : Colors.transparent,
+        color: checked ? AppTheme.coralPrimary : Colors.transparent,
         borderRadius: BorderRadius.circular(6),
         border: Border.all(
-          color: checked ? AppTheme.tealPrimary : AppTheme.cardBorder,
+          color: checked ? AppTheme.coralPrimary : AppTheme.cardBorder,
           width: 2,
         ),
       ),

@@ -140,7 +140,6 @@ class ErrorState extends StatelessWidget {
                 width: 160,
                 child: ChefniPrimaryButton(
                   label: 'Try again',
-                  color: AppTheme.tealPrimary,
                   glow: false,
                   onPressed: onRetry,
                 ),

@@ -4,18 +4,16 @@ import 'package:google_fonts/google_fonts.dart';
 /// Design tokens mirror the Chefni prototype design system.
 /// Display/headings: Sora. Body/UI: Manrope.
 class AppTheme {
-  // ---- Core palette (client requested a blue-led theme) ----
-  // Blue now carries the brand; kept under the old `coral*` names since
-  // nearly every screen references them for its primary accent.
-  static const Color coralPrimary = Color(0xFF3E7BD6); // Royal Blue
-  static const Color coralPrimaryDark = Color(0xFF2C5CA8); // Deep Royal Blue
-  static const Color coralPrimaryLight = Color(0xFF6FA3E8); // Sky Blue Tint
-  // Darkened from the original pale powder-blue (0xFF8DC2EA / 0xFF5B9BC7):
-  // at that lightness, white text/icons on these colors (drawer header,
-  // gradients, spinners) sat below 2:1 contrast — barely visible. These
-  // shades keep the same sky-blue hue but pass ~3.5:1+/5:1+ against white.
-  static const Color tealPrimary = Color(0xFF2E8FB0); // Sky Blue
-  static const Color tealDeep = Color(0xFF1F6E8C); // Deep Sky Blue
+  // ---- Core palette ----
+  // Matched against the live chefni.pk site: rose/pink (rgb(205,87,114)) is
+  // the brand's lead CTA color, with sky blue (rgb(141,194,234)) as the soft
+  // background wash behind it. Kept under the old `coral*`/`teal*` names
+  // since nearly every screen already references them.
+  static const Color coralPrimary = Color(0xFFCD5772); // Chefni Rose (site CTA color)
+  static const Color coralPrimaryDark = Color(0xFFA04459); // Deep Rose
+  static const Color coralPrimaryLight = Color(0xFFDF92A3); // Rose Tint
+  static const Color tealPrimary = Color(0xFF8DC2EA); // Chefni Sky Blue (site gradient color)
+  static const Color tealDeep = Color(0xFF5B9BC7); // Deep Sky Blue
 
   static const Color bgSand = Color(0xFFF5F0EF); // Warm Off-White
   static const Color bgShell = Color(0xFFFFFFFF);
@@ -215,7 +213,7 @@ class AppTheme {
         ),
         focusedBorder: OutlineInputBorder(
           borderRadius: BorderRadius.circular(14),
-          borderSide: const BorderSide(color: tealPrimary, width: 1.5),
+          borderSide: const BorderSide(color: coralPrimary, width: 1.5),
         ),
         labelStyle: body(size: 14, color: mutedText),
         hintStyle: body(size: 14.5, color: mutedText),
@@ -245,14 +243,14 @@ class AppTheme {
       ),
       textButtonTheme: TextButtonThemeData(
         style: TextButton.styleFrom(
-          foregroundColor: tealPrimary,
+          foregroundColor: coralPrimary,
           textStyle: display(size: 13, weight: FontWeight.w700),
         ),
       ),
       switchTheme: SwitchThemeData(
         thumbColor: WidgetStateProperty.all(Colors.white),
         trackColor: WidgetStateProperty.resolveWith(
-          (states) => states.contains(WidgetState.selected) ? tealPrimary : cardBorder,
+          (states) => states.contains(WidgetState.selected) ? coralPrimary : cardBorder,
         ),
         trackOutlineColor: WidgetStateProperty.all(Colors.transparent),
       ),

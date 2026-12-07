@@ -1,6 +1,6 @@
 {
-    "name": "chefni_flutter_app",
-    "short_name": "chefni_flutter_app",
+    "name": "Chefni",
+    "short_name": "Chefni",
     "start_url": ".",
     "display": "standalone",
     "background_color": "#0175C2",

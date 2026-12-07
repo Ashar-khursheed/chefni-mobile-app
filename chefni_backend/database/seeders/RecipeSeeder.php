@@ -76,9 +76,12 @@ class RecipeSeeder extends Seeder
 
     private function recipes(): array
     {
-        // Google's old public sample bucket now returns AccessDenied, so these
-        // point at samplelib.com's CC0 test clips instead.
-        $sample = 'https://download.samplelib.com/mp4/';
+        // Google's old public sample bucket now returns AccessDenied, and
+        // samplelib.com serves these through a redirect at 2.8-21.6MB per
+        // clip on a slow, uncached host - the actual cause of "reels load
+        // slow" with placeholder data. Flutter's own asset CDN (GitHub raw,
+        // fast + no redirect) serves the same two CC0 clips at 1.3-2.4MB.
+        $sample = 'https://raw.githubusercontent.com/flutter/assets-for-api-docs/main/assets/videos/';
 
         return [
             [
@@ -88,7 +91,7 @@ class RecipeSeeder extends Seeder
                 'difficulty' => 'Medium',
                 'prep' => 20, 'cook' => 180, 'servings' => 6, 'calories' => 420,
                 'likes_count' => 1243, 'comments_count' => 86, 'reel_seconds' => 45,
-                'video_url' => $sample.'sample-15s.mp4',
+                'video_url' => $sample.'bee.mp4',
                 'hero_image_url' => 'https://images.unsplash.com/photo-1544025162-d76694265947?w=800&q=80',
                 'tags' => ['Pakistani', 'Comfort Food', 'Spicy'],
                 'ingredients' => [
@@ -114,7 +117,7 @@ class RecipeSeeder extends Seeder
                 'difficulty' => 'Easy',
                 'prep' => 10, 'cook' => 15, 'servings' => 4, 'calories' => 560,
                 'likes_count' => 892, 'comments_count' => 41, 'reel_seconds' => 38,
-                'video_url' => $sample.'sample-10s.mp4',
+                'video_url' => $sample.'butterfly.mp4',
                 'hero_image_url' => 'https://images.unsplash.com/photo-1551183053-bf91a1d81141?w=800&q=80',
                 'tags' => ['Italian', 'Quick', 'Vegetarian'],
                 'ingredients' => [
@@ -140,7 +143,7 @@ class RecipeSeeder extends Seeder
                 'difficulty' => 'Medium',
                 'prep' => 15, 'cook' => 25, 'servings' => 4, 'calories' => 480,
                 'likes_count' => 734, 'comments_count' => 29, 'reel_seconds' => 52,
-                'video_url' => $sample.'sample-20s.mp4',
+                'video_url' => $sample.'bee.mp4',
                 'hero_image_url' => 'https://images.unsplash.com/photo-1455619452474-d2be8b1e70cd?w=800&q=80',
                 'tags' => ['Thai', 'Spicy', 'Dairy-free'],
                 'ingredients' => [
@@ -166,7 +169,7 @@ class RecipeSeeder extends Seeder
                 'difficulty' => 'Easy',
                 'prep' => 15, 'cook' => 12, 'servings' => 4, 'calories' => 390,
                 'likes_count' => 2104, 'comments_count' => 158, 'reel_seconds' => 41,
-                'video_url' => $sample.'sample-5s.mp4',
+                'video_url' => $sample.'butterfly.mp4',
                 'hero_image_url' => 'https://images.unsplash.com/photo-1606313564200-e75d5e30476c?w=800&q=80',
                 'tags' => ['Dessert', 'Chocolate', '30-min'],
                 'ingredients' => [
@@ -192,7 +195,7 @@ class RecipeSeeder extends Seeder
                 'difficulty' => 'Easy',
                 'prep' => 15, 'cook' => 20, 'servings' => 4, 'calories' => 340,
                 'likes_count' => 611, 'comments_count' => 22, 'reel_seconds' => 35,
-                'video_url' => $sample.'sample-30s.mp4',
+                'video_url' => $sample.'bee.mp4',
                 'hero_image_url' => 'https://images.unsplash.com/photo-1532550907401-a500c9a57435?w=800&q=80',
                 'tags' => ['Healthy', 'High-protein', 'Grilled'],
                 'ingredients' => [
@@ -218,7 +221,7 @@ class RecipeSeeder extends Seeder
                 'difficulty' => 'Medium',
                 'prep' => 25, 'cook' => 50, 'servings' => 6, 'calories' => 510,
                 'likes_count' => 1876, 'comments_count' => 134, 'reel_seconds' => 48,
-                'video_url' => $sample.'sample-20s.mp4',
+                'video_url' => $sample.'bee.mp4',
                 'hero_image_url' => 'https://images.unsplash.com/photo-1563379091339-03b21ab4a4f8?w=800&q=80',
                 'tags' => ['Pakistani', 'Rice', 'Spicy'],
                 'ingredients' => [
@@ -244,7 +247,7 @@ class RecipeSeeder extends Seeder
                 'difficulty' => 'Medium',
                 'prep' => 20, 'cook' => 30, 'servings' => 4, 'calories' => 460,
                 'likes_count' => 1532, 'comments_count' => 97, 'reel_seconds' => 44,
-                'video_url' => $sample.'sample-15s.mp4',
+                'video_url' => $sample.'bee.mp4',
                 'hero_image_url' => 'https://images.unsplash.com/photo-1588166524941-3bf61a9c41db?w=800&q=80',
                 'tags' => ['Indian', 'Creamy', 'Comfort Food'],
                 'ingredients' => [
@@ -270,7 +273,7 @@ class RecipeSeeder extends Seeder
                 'difficulty' => 'Easy',
                 'prep' => 20, 'cook' => 15, 'servings' => 4, 'calories' => 540,
                 'likes_count' => 980, 'comments_count' => 52, 'reel_seconds' => 36,
-                'video_url' => $sample.'sample-10s.mp4',
+                'video_url' => $sample.'butterfly.mp4',
                 'hero_image_url' => 'https://images.unsplash.com/photo-1565299624946-b28f40a0ae38?w=800&q=80',
                 'tags' => ['Italian', 'Cheesy', 'Weeknight'],
                 'ingredients' => [
@@ -296,7 +299,7 @@ class RecipeSeeder extends Seeder
                 'difficulty' => 'Easy',
                 'prep' => 15, 'cook' => 5, 'servings' => 2, 'calories' => 310,
                 'likes_count' => 540, 'comments_count' => 18, 'reel_seconds' => 28,
-                'video_url' => $sample.'sample-5s.mp4',
+                'video_url' => $sample.'butterfly.mp4',
                 'hero_image_url' => 'https://images.unsplash.com/photo-1550304943-4f24f54ddde9?w=800&q=80',
                 'tags' => ['Healthy', 'Salad', 'Quick'],
                 'ingredients' => [
@@ -322,7 +325,7 @@ class RecipeSeeder extends Seeder
                 'difficulty' => 'Hard',
                 'prep' => 40, 'cook' => 20, 'servings' => 4, 'calories' => 380,
                 'likes_count' => 1420, 'comments_count' => 76, 'reel_seconds' => 50,
-                'video_url' => $sample.'sample-30s.mp4',
+                'video_url' => $sample.'bee.mp4',
                 'hero_image_url' => 'https://images.unsplash.com/photo-1579584425555-c3ce17fd4351?w=800&q=80',
                 'tags' => ['Japanese', 'Seafood', 'Date Night'],
                 'ingredients' => [

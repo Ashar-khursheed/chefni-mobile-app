@@ -40,7 +40,7 @@ class _ChefniAppState extends State<ChefniApp> {
       child: SessionScope(
         controller: _session,
         child: MaterialApp(
-          title: 'Chefni AI — Fine. Fast. Fab.',
+          title: 'Chefni',
           debugShowCheckedModeBanner: false,
           theme: AppTheme.lightTheme,
           home: const _RootGate(),

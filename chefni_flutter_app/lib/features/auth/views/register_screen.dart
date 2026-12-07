@@ -201,7 +201,7 @@ class _RegisterScreenState extends State<RegisterScreen> {
                         style: AppTheme.display(
                           size: 14,
                           weight: FontWeight.w700,
-                          color: AppTheme.tealPrimary,
+                          color: AppTheme.coralPrimary,
                         ),
                       ),
                     ),
