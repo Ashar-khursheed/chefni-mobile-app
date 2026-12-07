@@ -10,8 +10,12 @@ class AppTheme {
   static const Color coralPrimary = Color(0xFF3E7BD6); // Royal Blue
   static const Color coralPrimaryDark = Color(0xFF2C5CA8); // Deep Royal Blue
   static const Color coralPrimaryLight = Color(0xFF6FA3E8); // Sky Blue Tint
-  static const Color tealPrimary = Color(0xFF8DC2EA); // Powder Sky Blue
-  static const Color tealDeep = Color(0xFF5B9BC7); // Darkened Powder Sky Blue
+  // Darkened from the original pale powder-blue (0xFF8DC2EA / 0xFF5B9BC7):
+  // at that lightness, white text/icons on these colors (drawer header,
+  // gradients, spinners) sat below 2:1 contrast — barely visible. These
+  // shades keep the same sky-blue hue but pass ~3.5:1+/5:1+ against white.
+  static const Color tealPrimary = Color(0xFF2E8FB0); // Sky Blue
+  static const Color tealDeep = Color(0xFF1F6E8C); // Deep Sky Blue
 
   static const Color bgSand = Color(0xFFF5F0EF); // Warm Off-White
   static const Color bgShell = Color(0xFFFFFFFF);

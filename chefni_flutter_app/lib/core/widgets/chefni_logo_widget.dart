@@ -1,5 +1,3 @@
-import 'dart:math' as math;
-
 import 'package:flutter/material.dart';
 
 /// The Chefni wordmark, drawn from the supplied brand asset.
@@ -30,51 +28,14 @@ class ChefniLogoWidget extends StatelessWidget {
   static const double _fullRatio = 603 / 356;
   static const double _ovalRatio = 603 / 238;
 
-  /// The source PNG was painted pink; the brand is blue now. A hue-rotation
-  /// matrix shifts the pink badge to blue while leaving the white script and
-  /// grey outline (zero saturation) untouched, so no new artwork is needed.
-  /// Measured source hue ~345°, target (AppTheme.coralPrimary) hue ~216°.
-  static ColorFilter get _blueShift => _hueRotation(-129);
-
-  static ColorFilter _hueRotation(double degrees) {
-    final radians = degrees * math.pi / 180;
-    final cosA = math.cos(radians);
-    final sinA = math.sin(radians);
-    return ColorFilter.matrix(<double>[
-      0.213 + cosA * 0.787 - sinA * 0.213,
-      0.715 - cosA * 0.715 - sinA * 0.715,
-      0.072 - cosA * 0.072 + sinA * 0.928,
-      0,
-      0,
-      0.213 - cosA * 0.213 + sinA * 0.143,
-      0.715 + cosA * 0.285 + sinA * 0.140,
-      0.072 - cosA * 0.072 - sinA * 0.283,
-      0,
-      0,
-      0.213 - cosA * 0.213 - sinA * 0.787,
-      0.715 - cosA * 0.715 + sinA * 0.715,
-      0.072 + cosA * 0.928 + sinA * 0.072,
-      0,
-      0,
-      0,
-      0,
-      0,
-      1,
-      0,
-    ]);
-  }
-
   @override
   Widget build(BuildContext context) {
     if (showTagline) {
-      return ColorFiltered(
-        colorFilter: _blueShift,
-        child: Image.asset(
-          _asset,
-          width: width,
-          fit: BoxFit.contain,
-          semanticLabel: 'Chefni',
-        ),
+      return Image.asset(
+        _asset,
+        width: width,
+        fit: BoxFit.contain,
+        semanticLabel: 'Chefni',
       );
     }
 
@@ -87,14 +48,11 @@ class ChefniLogoWidget extends StatelessWidget {
         child: Align(
           alignment: Alignment.topCenter,
           heightFactor: _ovalRatio / _fullRatio,
-          child: ColorFiltered(
-            colorFilter: _blueShift,
-            child: Image.asset(
-              _asset,
-              width: width,
-              fit: BoxFit.contain,
-              semanticLabel: 'Chefni',
-            ),
+          child: Image.asset(
+            _asset,
+            width: width,
+            fit: BoxFit.contain,
+            semanticLabel: 'Chefni',
           ),
         ),
       ),
