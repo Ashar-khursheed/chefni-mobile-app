@@ -1,3 +1,4 @@
+import 'package:cached_network_image/cached_network_image.dart';
 import 'package:flutter/material.dart';
 import '../theme/app_theme.dart';
 
@@ -367,14 +368,14 @@ class MediaSlot extends StatelessWidget {
 
     return ClipRRect(
       borderRadius: BorderRadius.circular(radius),
-      child: Image.network(
-        url,
+      child: CachedNetworkImage(
+        imageUrl: url,
         height: height,
         width: width,
         fit: BoxFit.cover,
-        loadingBuilder: (context, child, progress) =>
-            progress == null ? child : _placeholder(),
-        errorBuilder: (context, error, stackTrace) => _placeholder(),
+        fadeInDuration: const Duration(milliseconds: 150),
+        placeholder: (context, _) => _placeholder(),
+        errorWidget: (context, error, stackTrace) => _placeholder(),
       ),
     );
   }

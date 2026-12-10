@@ -1,5 +1,6 @@
 import 'dart:io';
 
+import 'package:cached_network_image/cached_network_image.dart';
 import 'package:flutter/material.dart';
 import 'package:http/http.dart' as http;
 import 'package:path_provider/path_provider.dart';
@@ -365,12 +366,12 @@ class _UserStudioScreenState extends State<UserStudioScreen> {
     final thumbnail = video.thumbnailUrl != null
         ? ClipRRect(
             borderRadius: BorderRadius.circular(12),
-            child: Image.network(
-              video.thumbnailUrl!,
+            child: CachedNetworkImage(
+              imageUrl: video.thumbnailUrl!,
               width: 54,
               height: 72,
               fit: BoxFit.cover,
-              errorBuilder: (_, __, ___) => MediaSlot(
+              errorWidget: (_, __, ___) => MediaSlot(
                 width: 54,
                 height: 72,
                 radius: 12,
