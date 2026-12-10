@@ -10,6 +10,7 @@ import '../../../core/services/service_locator.dart';
 import '../../../core/theme/app_theme.dart';
 import '../../../core/widgets/chefni_ui.dart';
 import '../../recipe_card/views/recipe_card_screen.dart';
+import 'video_preview_screen.dart';
 
 /// Which part of the flow the screen is showing.
 enum _Stage { pick, uploading, processing, done, failed }
@@ -145,6 +146,17 @@ class _NewVideoUploadScreenState extends State<NewVideoUploadScreen> {
             _stage = video.status == VideoStatus.ready ? _Stage.done : _Stage.failed;
             _error = video.status == VideoStatus.failed ? video.failureReason : null;
           });
+
+          // The upload succeeded - play the reel immediately instead of
+          // making the user dig for a watch button.
+          if (video.status == VideoStatus.ready && video.videoUrl != null) {
+            Navigator.of(context).push(
+              MaterialPageRoute(
+                builder: (_) =>
+                    VideoPreviewScreen(videoUrl: video.videoUrl!, title: video.title),
+              ),
+            );
+          }
         }
       } on ApiException {
         // A dropped poll is not fatal — the next tick retries.
