@@ -4,7 +4,6 @@ namespace App\Models;
 
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
-use Illuminate\Support\Facades\Storage;
 
 class UserVideo extends Model
 {
@@ -78,14 +77,19 @@ class UserVideo extends Model
         };
     }
 
+    /**
+     * Routed through MediaController rather than Storage::disk('public')->url()
+     * - this host's web server does not reliably follow the public/storage
+     * symlink for files that genuinely exist behind it.
+     */
     public function reelUrl(): ?string
     {
-        return $this->reel_path ? Storage::disk('public')->url($this->reel_path) : null;
+        return $this->reel_path ? route('media.show', ['path' => $this->reel_path]) : null;
     }
 
     public function thumbnailUrl(): ?string
     {
-        return $this->thumbnail_path ? Storage::disk('public')->url($this->thumbnail_path) : null;
+        return $this->thumbnail_path ? route('media.show', ['path' => $this->thumbnail_path]) : null;
     }
 
     /** Percentage of the original file size the compressed reel occupies. */

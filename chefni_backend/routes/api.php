@@ -8,6 +8,7 @@ use App\Http\Controllers\GeoPricingController;
 use App\Http\Controllers\HaccpController;
 use App\Http\Controllers\InventoryController;
 use App\Http\Controllers\LegalController;
+use App\Http\Controllers\MediaController;
 use App\Http\Controllers\NotificationController;
 use App\Http\Controllers\OfficialReelController;
 use App\Http\Controllers\RecipeCardController;
@@ -51,6 +52,13 @@ Route::get('/geo/pricing', [GeoPricingController::class, 'getPricingForLocation'
 
 Route::get('/legal/privacy-policy', [LegalController::class, 'getPrivacyPolicy']);
 Route::get('/legal/terms', [LegalController::class, 'getTermsOfService']);
+
+// This host's web server does not reliably follow the `public/storage`
+// symlink for files that genuinely exist behind it, so reels/thumbnails are
+// served through Laravel directly instead - see MediaController.
+Route::get('/media/{path}', [MediaController::class, 'show'])
+    ->where('path', '.*')
+    ->name('media.show');
 
 // ── Authenticated ───────────────────────────────────────────────────────
 Route::middleware('auth:sanctum')->group(function () {
