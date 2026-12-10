@@ -88,7 +88,8 @@ class _StoreSwitcherScreenState extends State<StoreSwitcherScreen> {
           color: AppTheme.coralPrimary,
           onRefresh: () async => reload(),
           child: ListView(
-            padding: const EdgeInsets.fromLTRB(20, 10, 20, 28),
+            padding: EdgeInsets.fromLTRB(
+                20, 10, 20, 28 + MediaQuery.of(context).padding.bottom),
             children: [
               for (final store in stores) _buildRow(store),
               const SizedBox(height: 8),

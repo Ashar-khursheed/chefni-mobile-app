@@ -79,7 +79,8 @@ class _WhiteLabelScreenState extends State<WhiteLabelScreen> {
           _applyBranding(branding);
 
           return ListView(
-            padding: const EdgeInsets.fromLTRB(20, 10, 20, 28),
+            padding: EdgeInsets.fromLTRB(
+                20, 10, 20, 28 + MediaQuery.of(context).padding.bottom),
             children: [
               Container(
                 padding: const EdgeInsets.all(14),

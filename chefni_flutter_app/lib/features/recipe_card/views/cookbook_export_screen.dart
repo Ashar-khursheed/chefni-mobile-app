@@ -139,7 +139,8 @@ class _CookbookExportScreenState extends State<CookbookExportScreen> {
               ),
             ),
             Padding(
-              padding: const EdgeInsets.fromLTRB(20, 0, 20, 20),
+              padding: EdgeInsets.fromLTRB(
+                  20, 0, 20, 20 + MediaQuery.of(context).padding.bottom),
               child: ChefniPrimaryButton(
                 label: _exporting
                     ? 'Preparing…'

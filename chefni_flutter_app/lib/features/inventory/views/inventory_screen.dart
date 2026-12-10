@@ -170,7 +170,8 @@ class _InventoryScreenState extends State<InventoryScreen> {
           color: AppTheme.coralPrimary,
           onRefresh: () async => reload(),
           child: ListView(
-            padding: const EdgeInsets.fromLTRB(20, 4, 20, 28),
+            padding: EdgeInsets.fromLTRB(
+                20, 4, 20, 28 + MediaQuery.of(context).padding.bottom),
             children: [
               _buildIntroCard(),
               if (data.availability != null) ...[

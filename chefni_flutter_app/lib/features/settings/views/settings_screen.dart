@@ -77,7 +77,8 @@ class _SettingsScreenState extends State<SettingsScreen> {
         ),
       ),
       body: ListView(
-        padding: const EdgeInsets.fromLTRB(20, 4, 20, 28),
+        padding: EdgeInsets.fromLTRB(
+            20, 4, 20, 28 + MediaQuery.of(context).padding.bottom),
         children: [
           _buildAccountCard(session),
           const SizedBox(height: 22),

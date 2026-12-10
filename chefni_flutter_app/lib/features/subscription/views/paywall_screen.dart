@@ -53,7 +53,8 @@ class _PaywallScreenState extends State<PaywallScreen> {
           );
 
           return ListView(
-            padding: const EdgeInsets.fromLTRB(20, 4, 20, 28),
+            padding: EdgeInsets.fromLTRB(
+                20, 4, 20, 28 + MediaQuery.of(context).padding.bottom),
             children: [
               Text(
                 'Start with a 14-day free trial. No card charged today — cancel anytime.',

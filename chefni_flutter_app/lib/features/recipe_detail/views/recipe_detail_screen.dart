@@ -39,7 +39,8 @@ class _RecipeDetailScreenState extends State<RecipeDetailScreen> {
             children: [
               _buildHero(recipe),
               Padding(
-                padding: const EdgeInsets.fromLTRB(20, 18, 20, 28),
+                padding: EdgeInsets.fromLTRB(
+                    20, 18, 20, 28 + MediaQuery.of(context).padding.bottom),
                 child: Column(
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [

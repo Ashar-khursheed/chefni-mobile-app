@@ -37,7 +37,8 @@ class LegalDocumentScreen extends StatelessWidget {
             ? legal.fetchPrivacyPolicy()
             : legal.fetchTerms(),
         builder: (context, doc, reload) => ListView(
-          padding: const EdgeInsets.fromLTRB(20, 4, 20, 28),
+          padding: EdgeInsets.fromLTRB(
+              20, 4, 20, 28 + MediaQuery.of(context).padding.bottom),
           children: [
             Text(doc.title, style: AppTheme.display(size: 21)),
             if (doc.lastUpdated != null) ...[

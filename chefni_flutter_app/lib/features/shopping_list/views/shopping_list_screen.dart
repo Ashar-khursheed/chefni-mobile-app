@@ -83,7 +83,8 @@ class _ShoppingListScreenState extends State<ShoppingListScreen> {
           color: AppTheme.coralPrimary,
           onRefresh: () async => reload(),
           child: ListView(
-            padding: const EdgeInsets.fromLTRB(20, 4, 20, 32),
+            padding: EdgeInsets.fromLTRB(
+                20, 4, 20, 32 + MediaQuery.of(context).padding.bottom),
             children: [
               Text(
                 '${list.checkedCount} of ${list.totalCount} items collected',

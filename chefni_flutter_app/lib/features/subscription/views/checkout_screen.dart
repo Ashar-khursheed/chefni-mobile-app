@@ -91,7 +91,8 @@ class _CheckoutScreenState extends State<CheckoutScreen> {
         ),
       ),
       body: ListView(
-        padding: const EdgeInsets.fromLTRB(20, 4, 20, 28),
+        padding: EdgeInsets.fromLTRB(
+            20, 4, 20, 28 + MediaQuery.of(context).padding.bottom),
         children: [
           _buildOrderSummary(),
           const SizedBox(height: 22),

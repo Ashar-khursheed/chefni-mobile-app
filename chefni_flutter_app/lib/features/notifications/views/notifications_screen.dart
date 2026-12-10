@@ -51,7 +51,8 @@ class NotificationsScreen extends StatelessWidget {
           color: AppTheme.coralPrimary,
           onRefresh: () async => reload(),
           child: ListView.separated(
-            padding: const EdgeInsets.fromLTRB(16, 14, 16, 28),
+            padding: EdgeInsets.fromLTRB(
+                16, 14, 16, 28 + MediaQuery.of(context).padding.bottom),
             itemCount: notices.length,
             separatorBuilder: (_, __) => const SizedBox(height: 10),
             itemBuilder: (_, i) => _buildRow(notices[i]),
