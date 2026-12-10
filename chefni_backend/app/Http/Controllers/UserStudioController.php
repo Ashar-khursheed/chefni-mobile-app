@@ -13,7 +13,7 @@ use RuntimeException;
 
 class UserStudioController extends Controller
 {
-    /** Raw uploads are trimmed to a 60-second reel, so a hard ceiling is fine. */
+    /** Raw uploads are sped up into a 60-second reel, so a hard ceiling is fine. */
     private const MAX_UPLOAD_KB = 512000; // 500 MB
 
     public function __construct(
@@ -82,31 +82,23 @@ class UserStudioController extends Controller
             ], 402);
         }
 
-        // This shared-hosting plan cannot run a persistent `queue:work`
-        // daemon or a cron frequent enough to process this promptly - a
-        // dispatched job was sitting unprocessed for hours, and by the time
-        // anything picked it up the raw upload was sometimes already gone.
+        // Two things were already tried and confirmed broken on this host:
+        // dispatchSync() blocks the request until the encode finishes, but
+        // the host's reverse proxy cuts the connection with a 504 long
+        // before that; afterResponse() avoided that by continuing in this
+        // same PHP-FPM/LSAPI worker after the response was sent - but the
+        // host kills that worker outright once it runs past a short grace
+        // period, silently abandoning the encode mid-way with no error, no
+        // refund, nothing (confirmed live: a video sat at 56% compressing
+        // with no ffmpeg process left running at all).
         //
-        // Running it with dispatchSync() instead (blocking this request
-        // until encoding finished) just traded that failure for another:
-        // the host's own reverse proxy has a gateway timeout far shorter
-        // than an encode can take, so the connection was cut with a 504
-        // before FFmpeg finished - the client saw the upload bar freeze at
-        // 99% waiting for a response that was never coming.
-        //
-        // afterResponse() is the fix for exactly this on shared hosting: it
-        // sends the response to the client right away (via
-        // fastcgi_finish_request() under the hood), then keeps running in
-        // this same already-alive PHP process afterward. No queue, no cron,
-        // no held-open connection - the client just polls `status` as before.
-        try {
-            set_time_limit(0);
-        } catch (\Throwable) {
-            // Some shared-hosting plans disable this function outright; a
-            // missing time limit lift just means the host's own default
-            // ceiling applies.
-        }
-        ProcessVideoJob::dispatch($video->id)->afterResponse();
+        // A plain queued dispatch is the only one of the three that can't
+        // be killed by either of those - it's picked up by a queue:work
+        // process started independently by an hPanel cron job (not this
+        // request), so its lifetime has nothing to do with this request's.
+        // That cron job is what actually has to exist for this to work -
+        // see the note on ProcessVideoJob.
+        ProcessVideoJob::dispatch($video->id);
 
         return response()->json([
             'success' => true,

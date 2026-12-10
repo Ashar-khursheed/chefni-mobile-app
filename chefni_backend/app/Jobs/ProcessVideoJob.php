@@ -25,6 +25,12 @@ use Throwable;
  * The reel is the deliverable. If transcription or extraction fails the video
  * still finishes as ready with a note explaining why no recipe came out of it —
  * only a failed encode fails the whole job.
+ *
+ * This queue has nothing behind it unless the host runs a worker: add a Cron
+ * Job in hPanel (not an SSH crontab entry - this host doesn't run those),
+ * every minute, command:
+ *   cd /home/u319356213/domains/api.chefni.pk/public_html/chefni_backend && php artisan queue:work --queue=video,default --stop-when-empty --tries=1
+ * Without it, every dispatched job just sits in the `jobs` table forever.
  */
 class ProcessVideoJob implements ShouldQueue
 {

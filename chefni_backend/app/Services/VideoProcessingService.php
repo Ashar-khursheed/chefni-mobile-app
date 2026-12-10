@@ -7,8 +7,9 @@ use Symfony\Component\Process\Exception\ProcessTimedOutException;
 use Symfony\Component\Process\Process;
 
 /**
- * FFmpeg-backed reel production: trims to a 60-second maximum, fills a 9:16
- * 1080x1920 frame, overlays the Chefni watermark and writes a fast-start MP4.
+ * FFmpeg-backed reel production: speeds up anything longer than a minute so
+ * the whole video fits rather than cutting it off, fills a 9:16 1080x1920
+ * frame, overlays the Chefni watermark and writes a fast-start MP4.
  *
  * Every failure here is reported as an exception. A reel that did not encode
  * must not be presented to the user as one that did.
@@ -16,6 +17,9 @@ use Symfony\Component\Process\Process;
 class VideoProcessingService
 {
     private const MAX_DURATION_SECONDS = 60;
+
+    /** Beyond this the speed-up needed to still fit a minute stops being watchable, and decoding it ties up the encoder for too long. */
+    private const MAX_SOURCE_DURATION_SECONDS = 900; // 15 minutes
     private const OUTPUT_WIDTH = 1080;
     private const OUTPUT_HEIGHT = 1920;
     private const TARGET_CRF = 23;
@@ -96,8 +100,22 @@ class VideoProcessingService
             );
         }
 
+        if ($remaining > self::MAX_SOURCE_DURATION_SECONDS) {
+            throw new RuntimeException(
+                'This video is longer than '.(self::MAX_SOURCE_DURATION_SECONDS / 60)
+                .' minutes, which is too long to speed up into a 1-minute reel. '
+                .'Please upload a shorter video.'
+            );
+        }
+
+        // Longer than a minute is sped up to fit instead of cut - the whole
+        // video makes it into the reel, just played back faster.
+        $speedFactor = $remaining > self::MAX_DURATION_SECONDS
+            ? $remaining / self::MAX_DURATION_SECONDS
+            : 1.0;
         $reelDuration = min(self::MAX_DURATION_SECONDS, $remaining);
         $hasWatermark = is_file($watermarkPath);
+        $hasAudio = $this->hasAudioStream($inputFilePath);
 
         $process = new Process(
             $this->buildEncodeCommand(
@@ -105,8 +123,10 @@ class VideoProcessingService
                 $outputFilePath,
                 $watermarkPath,
                 $startTimeCut,
-                $reelDuration,
+                $remaining,
+                $speedFactor,
                 $hasWatermark,
+                $hasAudio,
             )
         );
         $process->setTimeout(self::ENCODE_TIMEOUT_SECONDS);
@@ -267,6 +287,9 @@ class VideoProcessingService
     /**
      * Scale-and-crop fills the 9:16 frame without letterboxing, then the
      * watermark sits in the top-right corner clear of platform UI overlays.
+     * When $speedFactor is above 1.0 both streams are retimed so the full
+     * $duration of source content lands inside a $duration/$speedFactor
+     * output instead of being cut at that point.
      *
      * @return list<string>
      */
@@ -276,10 +299,15 @@ class VideoProcessingService
         string $watermark,
         float $startTime,
         float $duration,
+        float $speedFactor,
         bool $hasWatermark,
+        bool $hasAudio,
     ): array {
-        $scaleChain = sprintf(
-            '[0:v]scale=%d:%d:force_original_aspect_ratio=increase,crop=%d:%d,setsar=1',
+        $videoChain = $speedFactor > 1.0
+            ? sprintf('[0:v]setpts=PTS/%s,', $this->formatFactor($speedFactor))
+            : '[0:v]';
+        $scaleChain = $videoChain.sprintf(
+            'scale=%d:%d:force_original_aspect_ratio=increase,crop=%d:%d,setsar=1',
             self::OUTPUT_WIDTH,
             self::OUTPUT_HEIGHT,
             self::OUTPUT_WIDTH,
@@ -288,7 +316,8 @@ class VideoProcessingService
 
         $command = [
             $this->ffmpegBinary, '-y',
-            // Seeking before -i is the fast path; -t then limits the reel length.
+            // Seeking before -i is the fast path; -t then bounds how much of
+            // the source is read, whether or not it is later sped up.
             '-ss', (string) $startTime,
             '-t', (string) $duration,
             '-i', $input,
@@ -302,11 +331,20 @@ class VideoProcessingService
             $filter = $scaleChain.'[outv]';
         }
 
+        $maps = ['-map', '[outv]'];
+
+        if ($speedFactor > 1.0 && $hasAudio) {
+            $filter .= ';[0:a]'.$this->atempoChain($speedFactor).'[outa]';
+            $maps = array_merge($maps, ['-map', '[outa]']);
+        } else {
+            // No retiming needed - map audio directly; `?` resolves to
+            // nothing when the source has no audio stream at all.
+            $maps = array_merge($maps, ['-map', '0:a?']);
+        }
+
         return array_merge($command, [
             '-filter_complex', $filter,
-            '-map', '[outv]',
-            // Sources without audio would abort the map without the `?`.
-            '-map', '0:a?',
+            ...$maps,
             '-c:v', 'libx264',
             // x264 auto-detects thread count from reported CPU cores, which on
             // shared/virtualized hosting can be far higher than the resources
@@ -321,6 +359,30 @@ class VideoProcessingService
             '-movflags', '+faststart',
             $output,
         ]);
+    }
+
+    /** @return string e.g. "1.5000" - fixed-point, since FFmpeg filter args don't take locale-formatted floats. */
+    private function formatFactor(float $factor): string
+    {
+        return number_format($factor, 4, '.', '');
+    }
+
+    /**
+     * atempo only accepts 0.5-2.0 per instance, so a bigger speed-up chains
+     * several together (e.g. 10x becomes atempo=2.0,atempo=2.0,atempo=2.5).
+     */
+    private function atempoChain(float $factor): string
+    {
+        $stages = [];
+
+        while ($factor > 2.0) {
+            $stages[] = 'atempo=2.0';
+            $factor /= 2.0;
+        }
+
+        $stages[] = 'atempo='.$this->formatFactor($factor);
+
+        return implode(',', $stages);
     }
 
     /**
