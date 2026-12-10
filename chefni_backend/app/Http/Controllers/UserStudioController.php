@@ -86,24 +86,31 @@ class UserStudioController extends Controller
         // daemon or a cron frequent enough to process this promptly - a
         // dispatched job was sitting unprocessed for hours, and by the time
         // anything picked it up the raw upload was sometimes already gone.
-        // dispatchSync() runs the job in this same request instead, so the
-        // reel is encoded (or cleanly fails) before the response goes out.
-        // The client's upload call already allows 30 minutes for this.
-        // Some shared-hosting plans disable this function outright; a missing
-        // time limit lift just means the host's own default ceiling applies.
+        //
+        // Running it with dispatchSync() instead (blocking this request
+        // until encoding finished) just traded that failure for another:
+        // the host's own reverse proxy has a gateway timeout far shorter
+        // than an encode can take, so the connection was cut with a 504
+        // before FFmpeg finished - the client saw the upload bar freeze at
+        // 99% waiting for a response that was never coming.
+        //
+        // afterResponse() is the fix for exactly this on shared hosting: it
+        // sends the response to the client right away (via
+        // fastcgi_finish_request() under the hood), then keeps running in
+        // this same already-alive PHP process afterward. No queue, no cron,
+        // no held-open connection - the client just polls `status` as before.
         try {
             set_time_limit(0);
         } catch (\Throwable) {
-            // Ignored.
+            // Some shared-hosting plans disable this function outright; a
+            // missing time limit lift just means the host's own default
+            // ceiling applies.
         }
-        ProcessVideoJob::dispatchSync($video->id);
-        $video->refresh();
+        ProcessVideoJob::dispatch($video->id)->afterResponse();
 
         return response()->json([
             'success' => true,
-            'message' => $video->status === UserVideo::STATUS_READY
-                ? 'Your reel is ready.'
-                : 'Upload received. Your reel is being prepared.',
+            'message' => 'Upload received. Your reel is being prepared.',
             'data' => $video->toApiArray(),
             'upload_quota_remaining' => $user->fresh()->uploadQuotaRemaining(),
         ], 202);
