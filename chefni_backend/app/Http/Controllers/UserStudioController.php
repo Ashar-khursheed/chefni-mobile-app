@@ -82,11 +82,28 @@ class UserStudioController extends Controller
             ], 402);
         }
 
-        ProcessVideoJob::dispatch($video->id);
+        // This shared-hosting plan cannot run a persistent `queue:work`
+        // daemon or a cron frequent enough to process this promptly - a
+        // dispatched job was sitting unprocessed for hours, and by the time
+        // anything picked it up the raw upload was sometimes already gone.
+        // dispatchSync() runs the job in this same request instead, so the
+        // reel is encoded (or cleanly fails) before the response goes out.
+        // The client's upload call already allows 30 minutes for this.
+        // Some shared-hosting plans disable this function outright; a missing
+        // time limit lift just means the host's own default ceiling applies.
+        try {
+            set_time_limit(0);
+        } catch (\Throwable) {
+            // Ignored.
+        }
+        ProcessVideoJob::dispatchSync($video->id);
+        $video->refresh();
 
         return response()->json([
             'success' => true,
-            'message' => 'Upload received. Your reel is being prepared.',
+            'message' => $video->status === UserVideo::STATUS_READY
+                ? 'Your reel is ready.'
+                : 'Upload received. Your reel is being prepared.',
             'data' => $video->toApiArray(),
             'upload_quota_remaining' => $user->fresh()->uploadQuotaRemaining(),
         ], 202);
