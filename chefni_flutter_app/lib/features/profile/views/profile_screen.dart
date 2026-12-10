@@ -1,3 +1,4 @@
+import 'package:cached_network_image/cached_network_image.dart';
 import 'package:flutter/material.dart';
 
 import '../../../core/models/recipe.dart';
@@ -12,6 +13,8 @@ import '../../../core/widgets/chefni_ui.dart';
 import '../../recipe_card/views/recipe_card_screen.dart';
 import '../../recipe_detail/views/recipe_detail_screen.dart';
 import '../../settings/views/settings_screen.dart';
+import '../../studio/views/new_video_upload_screen.dart';
+import '../../studio/views/video_preview_screen.dart';
 
 class _ProfileData {
   const _ProfileData(this.recipeCards, this.videos, this.saved);
@@ -291,14 +294,38 @@ class _ProfileScreenState extends State<ProfileScreen> {
     }
   }
 
-  Widget _tileGrid(int count, Widget Function(int) itemBuilder) {
+  Widget _tileGrid(
+    int count,
+    Widget Function(int) itemBuilder, {
+    required IconData emptyIcon,
+    required String emptyMessage,
+    String? emptyActionLabel,
+    VoidCallback? onEmptyAction,
+  }) {
     if (count == 0) {
       return Padding(
-        padding: const EdgeInsets.symmetric(vertical: 30),
+        padding: const EdgeInsets.symmetric(vertical: 36),
         child: Center(
-          child: Text(
-            'Nothing here yet.',
-            style: AppTheme.body(size: 13, color: AppTheme.mutedText),
+          child: Column(
+            children: [
+              Icon(emptyIcon, size: 34, color: AppTheme.mutedText.withValues(alpha: 0.5)),
+              const SizedBox(height: 10),
+              Text(
+                emptyMessage,
+                textAlign: TextAlign.center,
+                style: AppTheme.body(size: 13, color: AppTheme.mutedText),
+              ),
+              if (emptyActionLabel != null) ...[
+                const SizedBox(height: 14),
+                TextButton(
+                  onPressed: onEmptyAction,
+                  child: Text(
+                    emptyActionLabel,
+                    style: AppTheme.display(size: 13, color: AppTheme.coralPrimary),
+                  ),
+                ),
+              ],
+            ],
           ),
         ),
       );
@@ -308,7 +335,7 @@ class _ProfileScreenState extends State<ProfileScreen> {
       physics: const NeverScrollableScrollPhysics(),
       gridDelegate: const SliverGridDelegateWithFixedCrossAxisCount(
         crossAxisCount: 3,
-        childAspectRatio: 0.85,
+        childAspectRatio: 0.78,
         crossAxisSpacing: 10,
         mainAxisSpacing: 10,
       ),
@@ -318,68 +345,187 @@ class _ProfileScreenState extends State<ProfileScreen> {
   }
 
   Widget _buildRecipeCardGrid(List<RecipeCard> cards) {
-    return _tileGrid(cards.length, (i) {
-      final card = cards[i];
-      return _buildTile(
-        label: card.title,
-        seed: card.id,
-        icon: Icons.receipt_long_outlined,
-        onTap: () => Navigator.push(
-          context,
-          MaterialPageRoute(builder: (_) => RecipeCardScreen(cardId: card.id)),
-        ),
-      );
-    });
+    return _tileGrid(
+      cards.length,
+      (i) {
+        final card = cards[i];
+        return _buildMediaTile(
+          title: card.title,
+          subtitle: card.cuisine,
+          seed: card.id,
+          icon: Icons.receipt_long_outlined,
+          onTap: () => Navigator.push(
+            context,
+            MaterialPageRoute(builder: (_) => RecipeCardScreen(cardId: card.id)),
+          ),
+        );
+      },
+      emptyIcon: Icons.receipt_long_outlined,
+      emptyMessage: 'No recipe cards yet — upload a video or write one by hand.',
+      emptyActionLabel: 'Create a recipe',
+      onEmptyAction: () => Navigator.push(
+        context,
+        MaterialPageRoute(builder: (_) => const NewVideoUploadScreen()),
+      ),
+    );
   }
 
   Widget _buildVideoGrid(List<UserVideo> videos) {
-    return _tileGrid(videos.length, (i) {
-      final video = videos[i];
-      return _buildTile(
-        label: video.title,
-        seed: video.id,
-        icon: Icons.play_circle_outline,
-        onTap: video.hasRecipeCard
-            ? () => Navigator.push(
-                  context,
-                  MaterialPageRoute(
-                    builder: (_) => RecipeCardScreen(cardId: video.recipeCardId!),
-                  ),
-                )
-            : null,
-      );
-    });
+    return _tileGrid(
+      videos.length,
+      (i) {
+        final video = videos[i];
+        return _buildMediaTile(
+          title: video.title,
+          subtitle: video.durationLabel,
+          seed: video.id,
+          icon: Icons.play_circle_outline,
+          imageUrl: video.thumbnailUrl,
+          showPlayIcon: true,
+          badgeIcon: video.hasRecipeCard ? Icons.receipt_long_outlined : null,
+          onBadgeTap: video.hasRecipeCard
+              ? () => Navigator.push(
+                    context,
+                    MaterialPageRoute(
+                      builder: (_) => RecipeCardScreen(cardId: video.recipeCardId!),
+                    ),
+                  )
+              : null,
+          // Watch the reel regardless of whether a recipe card came out of
+          // it - that used to be the only way in, which left every video
+          // without one stuck unclickable.
+          onTap: video.videoUrl != null
+              ? () => Navigator.push(
+                    context,
+                    MaterialPageRoute(
+                      builder: (_) =>
+                          VideoPreviewScreen(videoUrl: video.videoUrl!, title: video.title),
+                    ),
+                  )
+              : null,
+        );
+      },
+      emptyIcon: Icons.play_circle_outline,
+      emptyMessage: 'No reels yet — upload your first cooking video.',
+      emptyActionLabel: 'Upload a reel',
+      onEmptyAction: () => Navigator.push(
+        context,
+        MaterialPageRoute(builder: (_) => const NewVideoUploadScreen()),
+      ),
+    );
   }
 
   Widget _buildSavedGrid(List<Recipe> saved) {
-    return _tileGrid(saved.length, (i) {
-      final recipe = saved[i];
-      return _buildTile(
-        label: recipe.title,
-        seed: recipe.id.hashCode,
-        icon: Icons.bookmark_outline,
-        onTap: () => Navigator.push(
-          context,
-          MaterialPageRoute(builder: (_) => RecipeDetailScreen(recipeId: recipe.id)),
-        ),
-      );
-    });
+    return _tileGrid(
+      saved.length,
+      (i) {
+        final recipe = saved[i];
+        return _buildMediaTile(
+          title: recipe.title,
+          subtitle: recipe.cuisine,
+          seed: recipe.id.hashCode,
+          icon: Icons.bookmark_outline,
+          imageUrl: recipe.heroImageUrl,
+          onTap: () => Navigator.push(
+            context,
+            MaterialPageRoute(builder: (_) => RecipeDetailScreen(recipeId: recipe.id)),
+          ),
+        );
+      },
+      emptyIcon: Icons.bookmark_outline,
+      emptyMessage: 'Nothing saved yet — bookmark recipes you want to come back to.',
+    );
   }
 
-  Widget _buildTile({
-    required String label,
+  Widget _buildMediaTile({
+    required String title,
     required int seed,
     required IconData icon,
+    String? subtitle,
+    String? imageUrl,
+    bool showPlayIcon = false,
+    IconData? badgeIcon,
+    VoidCallback? onBadgeTap,
     VoidCallback? onTap,
   }) {
-    return InkWell(
-      onTap: onTap,
+    return Material(
+      color: Colors.transparent,
       borderRadius: BorderRadius.circular(16),
-      child: MediaSlot(
-        radius: 16,
-        icon: icon,
-        seed: seed,
-        label: label,
+      clipBehavior: Clip.antiAlias,
+      elevation: 1.5,
+      shadowColor: Colors.black.withValues(alpha: 0.12),
+      child: InkWell(
+        onTap: onTap,
+        child: Stack(
+          fit: StackFit.expand,
+          children: [
+            if (imageUrl != null && imageUrl.isNotEmpty)
+              CachedNetworkImage(
+                imageUrl: imageUrl,
+                fit: BoxFit.cover,
+                placeholder: (_, __) => MediaSlot(radius: 0, icon: icon, seed: seed),
+                errorWidget: (_, __, ___) => MediaSlot(radius: 0, icon: icon, seed: seed),
+              )
+            else
+              MediaSlot(radius: 0, icon: icon, seed: seed),
+            // Scrim so the title stays readable over any photo.
+            DecoratedBox(
+              decoration: BoxDecoration(
+                gradient: LinearGradient(
+                  begin: Alignment.topCenter,
+                  end: Alignment.bottomCenter,
+                  colors: [Colors.transparent, Colors.black.withValues(alpha: 0.55)],
+                  stops: const [0.5, 1.0],
+                ),
+              ),
+            ),
+            if (showPlayIcon)
+              const Center(
+                child: Icon(Icons.play_circle_fill, color: Colors.white, size: 30),
+              ),
+            if (badgeIcon != null)
+              Positioned(
+                top: 6,
+                right: 6,
+                child: InkWell(
+                  onTap: onBadgeTap,
+                  borderRadius: BorderRadius.circular(20),
+                  child: Container(
+                    padding: const EdgeInsets.all(5),
+                    decoration: const BoxDecoration(
+                      color: Colors.white,
+                      shape: BoxShape.circle,
+                    ),
+                    child: Icon(badgeIcon, size: 13, color: AppTheme.coralPrimary),
+                  ),
+                ),
+              ),
+            Positioned(
+              left: 8,
+              right: 8,
+              bottom: 7,
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                mainAxisSize: MainAxisSize.min,
+                children: [
+                  Text(
+                    title,
+                    maxLines: 2,
+                    overflow: TextOverflow.ellipsis,
+                    style: AppTheme.display(size: 11.5, weight: FontWeight.w700, color: Colors.white),
+                  ),
+                  if (subtitle != null && subtitle.isNotEmpty)
+                    Text(
+                      subtitle,
+                      maxLines: 1,
+                      overflow: TextOverflow.ellipsis,
+                      style: AppTheme.body(size: 10, color: Colors.white70),
+                    ),
+                ],
+              ),
+            ),
+          ],
+        ),
       ),
     );
   }
