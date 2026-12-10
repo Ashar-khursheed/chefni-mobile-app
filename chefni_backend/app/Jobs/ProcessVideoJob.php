@@ -73,6 +73,7 @@ class ProcessVideoJob implements ShouldQueue
 
         $record->update([
             'status' => UserVideo::STATUS_COMPRESSING,
+            'processing_percent' => 0,
             'processing_started_at' => now(),
             'failure_reason' => null,
         ]);
@@ -80,11 +81,22 @@ class ProcessVideoJob implements ShouldQueue
         $reelRelative = 'reels/'.uniqid('reel_').'.mp4';
         $reelAbsolute = Storage::disk('public')->path($reelRelative);
 
+        // Throttled: FFmpeg reports progress many times a second, far more
+        // often than a status-polling client needs a fresh database write.
+        $lastReported = 0;
+
         try {
             $metadata = $video->processAndCompressReel(
                 $rawPath,
                 $reelAbsolute,
                 Storage::disk('public')->path('assets/chefni_logo_watermark.png'),
+                onProgress: function (int $percent) use ($record, &$lastReported) {
+                    if ($percent <= $lastReported) {
+                        return;
+                    }
+                    $lastReported = $percent;
+                    $record->update(['processing_percent' => $percent]);
+                },
             );
         } catch (Throwable $e) {
             Log::error("ProcessVideoJob: encode failed for video {$record->id}", [

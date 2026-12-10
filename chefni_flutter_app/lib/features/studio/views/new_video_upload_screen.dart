@@ -9,6 +9,7 @@ import '../../../core/repositories/studio_repository.dart';
 import '../../../core/services/service_locator.dart';
 import '../../../core/theme/app_theme.dart';
 import '../../../core/widgets/chefni_ui.dart';
+import '../../../core/widgets/square_progress_border.dart';
 import '../../recipe_card/views/recipe_card_screen.dart';
 import 'video_preview_screen.dart';
 
@@ -389,26 +390,29 @@ class _NewVideoUploadScreenState extends State<NewVideoUploadScreen> {
           style: AppTheme.body(size: 13, color: AppTheme.mutedText),
         ),
         const SizedBox(height: 22),
-        _buildProgressBar(progress, AppTheme.coralPrimary),
-        const SizedBox(height: 12),
-        Row(
-          children: [
-            const SizedBox(
-              width: 15,
-              height: 15,
-              child: CircularProgressIndicator(
-                strokeWidth: 2,
-                color: AppTheme.coralPrimary,
-              ),
+        Center(
+          child: SquareProgressBorder(
+            progress: progress,
+            child: Column(
+              mainAxisSize: MainAxisSize.min,
+              children: [
+                const Icon(Icons.movie_creation_outlined,
+                    size: 34, color: AppTheme.coralPrimary),
+                const SizedBox(height: 10),
+                Text(
+                  '${video?.progress ?? 0}%',
+                  style: AppTheme.display(size: 22, weight: FontWeight.w800),
+                ),
+              ],
             ),
-            const SizedBox(width: 10),
-            Expanded(
-              child: Text(
-                video?.status.label ?? 'Starting…',
-                style: AppTheme.display(size: 13, weight: FontWeight.w700),
-              ),
-            ),
-          ],
+          ),
+        ),
+        const SizedBox(height: 18),
+        Center(
+          child: Text(
+            video?.status.label ?? 'Starting…',
+            style: AppTheme.display(size: 13.5, weight: FontWeight.w700),
+          ),
         ),
         const SizedBox(height: 24),
         _buildNotice(

@@ -61,6 +61,12 @@ class VideoProcessingService
      *
      * @param  string  $watermarkPath  Chefni logo PNG; when missing the encode
      *                                 still runs, just without the overlay.
+     * @param  ?callable(int): void  $onProgress  Called with 0-99 as FFmpeg
+     *                                             reports its own encode
+     *                                             position, so a caller can
+     *                                             show real movement instead
+     *                                             of a frozen percentage for
+     *                                             however long this takes.
      * @return array{original_duration_sec: float, reel_duration_sec: float, file_size_bytes: int, resolution: string, watermark_applied: bool}
      *
      * @throws RuntimeException when the encode fails or produces no output.
@@ -70,6 +76,7 @@ class VideoProcessingService
         string $outputFilePath,
         string $watermarkPath,
         float $startTimeCut = 0.0,
+        ?callable $onProgress = null,
     ): array {
         if (! is_file($inputFilePath)) {
             throw new RuntimeException("Source video not found at: {$inputFilePath}");
@@ -105,7 +112,11 @@ class VideoProcessingService
         $process->setTimeout(self::ENCODE_TIMEOUT_SECONDS);
 
         try {
-            $process->run();
+            if ($onProgress !== null) {
+                $process->run($this->progressCallback($reelDuration, $onProgress));
+            } else {
+                $process->run();
+            }
         } catch (ProcessTimedOutException) {
             @unlink($outputFilePath);
             throw new RuntimeException(
@@ -310,6 +321,35 @@ class VideoProcessingService
             '-movflags', '+faststart',
             $output,
         ]);
+    }
+
+    /**
+     * FFmpeg writes its encode position to stderr as repeated `time=HH:MM:SS`
+     * lines; measured against the known reel duration that is a real percent.
+     *
+     * @param  callable(int): void  $onProgress
+     * @return callable(string, string): void
+     */
+    private function progressCallback(float $reelDuration, callable $onProgress): callable
+    {
+        return function (string $type, string $buffer) use ($reelDuration, $onProgress) {
+            if ($type !== Process::ERR || $reelDuration <= 0) {
+                return;
+            }
+
+            if (! preg_match_all('/time=(\d+):(\d{2}):(\d{2}(?:\.\d+)?)/', $buffer, $matches)) {
+                return;
+            }
+
+            // A chunk of stderr can carry several progress lines; only the
+            // latest one reflects where the encode actually is now.
+            $last = count($matches[0]) - 1;
+            $elapsed = ((int) $matches[1][$last]) * 3600
+                + ((int) $matches[2][$last]) * 60
+                + (float) $matches[3][$last];
+
+            $onProgress(min(99, (int) round(($elapsed / $reelDuration) * 100)));
+        };
     }
 
     /** FFmpeg's real complaint is on the last non-empty line of stderr. */

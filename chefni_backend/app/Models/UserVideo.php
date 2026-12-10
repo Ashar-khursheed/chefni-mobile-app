@@ -20,6 +20,7 @@ class UserVideo extends Model
         'user_id',
         'title',
         'status',
+        'processing_percent',
         'failure_reason',
         'raw_path',
         'reel_path',
@@ -39,6 +40,7 @@ class UserVideo extends Model
         'is_private' => 'boolean',
         'original_size_bytes' => 'integer',
         'reel_size_bytes' => 'integer',
+        'processing_percent' => 'integer',
         'original_duration_sec' => 'float',
         'reel_duration_sec' => 'float',
         'processing_started_at' => 'datetime',
@@ -62,14 +64,18 @@ class UserVideo extends Model
     }
 
     /**
-     * Rough progress for the client's status bar. The pipeline has no
-     * sub-step reporting, so each stage contributes a fixed slice.
+     * Progress for the client's status bar. Transcribing/extracting are
+     * short enough that a fixed slice per stage reads fine, but compressing
+     * is the long step - FFmpeg reports its own real progress there
+     * (processing_percent), blended into that stage's slice so the bar
+     * actually moves instead of sitting still for however long the encode
+     * takes.
      */
     public function progressPercent(): int
     {
         return match ($this->status) {
             self::STATUS_QUEUED => 5,
-            self::STATUS_COMPRESSING => 35,
+            self::STATUS_COMPRESSING => 5 + (int) round((($this->processing_percent ?? 0) / 100) * 55),
             self::STATUS_TRANSCRIBING => 65,
             self::STATUS_EXTRACTING => 85,
             self::STATUS_READY => 100,
