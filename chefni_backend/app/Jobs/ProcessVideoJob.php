@@ -2,6 +2,7 @@
 
 namespace App\Jobs;
 
+use App\Models\Reel;
 use App\Models\RecipeCard;
 use App\Models\UserVideo;
 use App\Services\CreditService;
@@ -99,8 +100,9 @@ class ProcessVideoJob implements ShouldQueue
             // Someone extracting a recipe for their own private use gets a
             // clean reel; the watermark only earns its keep once a video is
             // actually shared out of the app, which is what is_private=false
-            // means here.
-            $watermarkPath = $record->is_private
+            // means here - and the admin account exists only to publish
+            // official content, so it always counts as shared.
+            $watermarkPath = ($record->is_private && ! $record->user?->isAdmin())
                 ? ''
                 : Storage::disk('public')->path('assets/chefni_logo_watermark.png');
 
@@ -151,7 +153,30 @@ class ProcessVideoJob implements ShouldQueue
             'processing_finished_at' => now(),
         ]);
 
+        $this->publishOfficialReelIfAdmin($record);
+
         $this->deleteRaw($record);
+    }
+
+    /**
+     * The admin account exists to curate the public Discover feed, not to
+     * cost its own recipes - every video it finishes is official content,
+     * independent of whatever is_private was set to on upload.
+     */
+    private function publishOfficialReelIfAdmin(UserVideo $record): void
+    {
+        if (! $record->user?->isAdmin()) {
+            return;
+        }
+
+        Reel::create([
+            'user_id' => $record->user_id,
+            'title' => $record->title,
+            'video_url' => $record->reelUrl(),
+            'duration_sec' => (int) round($record->reel_duration_sec ?? 60),
+            'watermark_applied' => true,
+            'is_official' => true,
+        ]);
     }
 
     /**
