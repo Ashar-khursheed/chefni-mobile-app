@@ -29,7 +29,7 @@ use Throwable;
  * This queue has nothing behind it unless the host runs a worker: add a Cron
  * Job in hPanel (not an SSH crontab entry - this host doesn't run those),
  * every minute, command:
- *   cd /home/u319356213/domains/api.chefni.pk/public_html/chefni_backend && php artisan queue:work --queue=video,default --stop-when-empty --tries=1
+ *   cd /home/u319356213/domains/api.chefni.pk/chefni_app && php artisan queue:work --queue=video,default --stop-when-empty --tries=1
  * Without it, every dispatched job just sits in the `jobs` table forever.
  */
 class ProcessVideoJob implements ShouldQueue
