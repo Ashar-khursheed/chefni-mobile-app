@@ -96,10 +96,18 @@ class ProcessVideoJob implements ShouldQueue
         $lastReported = 0;
 
         try {
+            // Someone extracting a recipe for their own private use gets a
+            // clean reel; the watermark only earns its keep once a video is
+            // actually shared out of the app, which is what is_private=false
+            // means here.
+            $watermarkPath = $record->is_private
+                ? ''
+                : Storage::disk('public')->path('assets/chefni_logo_watermark.png');
+
             $metadata = $video->processAndCompressReel(
                 $rawPath,
                 $reelAbsolute,
-                Storage::disk('public')->path('assets/chefni_logo_watermark.png'),
+                $watermarkPath,
                 onProgress: function (int $percent) use ($record, &$lastReported) {
                     if ($percent <= $lastReported) {
                         return;
